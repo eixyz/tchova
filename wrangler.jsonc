@@ -1,0 +1,32 @@
+// Cloudflare Workers config: Tchova at https://tchova.eloviada.com.
+// The Cloudflare build runs `npm run build` (→ dist/), then `npx wrangler deploy`.
+// Secrets (set in the dashboard, type Secret): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY,
+// PUSH_SECRET (values in ~/tchova-keys/worker-secrets.txt).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tchova",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Unknown paths (/c/<id>, /settings) get index.html.
+    "not_found_handling": "single-page-application",
+    // Only the API runs code; everything else is plain static files.
+    "run_worker_first": ["/api/*"]
+  },
+  // Public values (they are in the app's JavaScript anyway). Used to forget
+  // push subscriptions that browsers dropped. Fill in once the Supabase
+  // project exists; empty means that clean-up is skipped.
+  "vars": {
+    "SUPABASE_URL": "",
+    "SUPABASE_PUBLISHABLE_KEY": "",
+    "VAPID_SUBJECT": "mailto:info@eloviada.com"
+  },
+  "observability": { "enabled": true },
+  "workers_dev": false,
+  "preview_urls": false,
+  // New subdomain with no DNS record yet, so a custom domain works:
+  // Cloudflare creates the record itself.
+  "routes": [{ "pattern": "tchova.eloviada.com", "custom_domain": true }]
+}

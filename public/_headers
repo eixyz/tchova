@@ -1,0 +1,14 @@
+# Cloudflare static assets headers.
+# Vite puts content-hashed files in /assets, so they never change: cache for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The service worker must always be fresh so updates reach installed apps.
+/sw.js
+  Cache-Control: no-cache
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

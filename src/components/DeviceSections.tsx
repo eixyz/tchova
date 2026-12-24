@@ -1,0 +1,100 @@
+import { useEffect, useState } from 'react';
+import { Bell, Download, LoaderCircle, Share, SquarePlus } from 'lucide-react';
+import { APP_NAME } from '../lib/config';
+import { errorMessage } from '../lib/errors';
+import { disablePush, enablePush, isIos, isStandalone, pushSupported, pushWanted } from '../lib/push';
+import { canInstall, install, onInstallChange } from '../lib/install';
+import { useToast } from './Toast';
+import { Switch } from './Switch';
+
+/**
+ * Push notifications when the browser supports them (even with the app
+ * closed); otherwise the older "while this tab is open" notifications.
+ */
+export function NotificationsSection() {
+  const toast = useToast();
+  const push = pushSupported();
+  const granted = () => 'Notification' in window && Notification.permission === 'granted';
+  const [on, setOn] = useState(() => granted() && (push ? pushWanted() : localStorage.getItem('notify') === 'on'));
+  const [busy, setBusy] = useState(false);
+
+  async function toggle() {
+    setBusy(true);
+    try {
+      if (push) {
+        if (on) await disablePush();
+        else await enablePush();
+      } else if (on) {
+        localStorage.setItem('notify', 'off');
+      } else {
+        if (!('Notification' in window)) throw new Error('This browser does not support notifications.');
+        if (await Notification.requestPermission() !== 'granted') {
+          throw new Error('Notifications are blocked. Allow them in the browser’s site settings.');
+        }
+        localStorage.setItem('notify', 'on');
+      }
+      setOn(!on);
+    } catch (e) {
+      toast(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // iPhone Safari only allows notifications for apps added to the Home Screen.
+  if (isIos() && !isStandalone()) {
+    return (
+      <p className="flex gap-3 text-sm text-zinc-600 dark:text-zinc-400">
+        <Bell className="size-5 shrink-0 text-zinc-500" />
+        <span>On iPhone, add {APP_NAME} to your Home Screen first (see “Install the app” below), then open it from there to turn on notifications.</span>
+      </p>
+    );
+  }
+
+  return (
+    <label className="flex cursor-pointer items-center gap-3">
+      <Bell className="size-5 text-zinc-500" />
+      <span className="flex-1 text-sm">
+        Notifications on this device
+        <span className="block text-xs text-zinc-500">
+          {push
+            ? `New messages, even when ${APP_NAME} is closed.`
+            : 'New messages while this tab is open in the background.'}
+        </span>
+      </span>
+      {busy && <LoaderCircle className="size-4 animate-spin text-zinc-400" />}
+      <Switch checked={on} onChange={toggle} label="Notifications on this device" />
+    </label>
+  );
+}
+
+/** Install button (Chrome, Edge, Android) or Home Screen steps (iPhone). Hidden once installed. */
+export function InstallSection({ wrap }: { wrap: (body: React.ReactNode) => React.ReactNode }) {
+  const [available, setAvailable] = useState(canInstall);
+  useEffect(() => onInstallChange(() => setAvailable(canInstall())), []);
+
+  if (isStandalone()) return null;
+
+  if (isIos()) {
+    return wrap(
+      <ol className="space-y-2 text-sm text-zinc-600 dark:text-zinc-400">
+        <li className="flex items-center gap-2">1. In Safari, tap <Share className="size-4" aria-label="Share" /> Share.</li>
+        <li className="flex items-center gap-2">2. Choose <SquarePlus className="size-4" /> “Add to Home Screen”.</li>
+        <li>3. Open {APP_NAME} from the new icon.</li>
+      </ol>,
+    );
+  }
+
+  if (!available) return null;
+
+  return wrap(
+    <div className="flex items-center gap-3">
+      <p className="flex-1 text-sm text-zinc-600 dark:text-zinc-400">
+        Open {APP_NAME} from your home screen or desktop like any other app.
+      </p>
+      <button className="btn-secondary" onClick={() => install()}>
+        <Download className="size-4" /> Install
+      </button>
+    </div>,
+  );
+}

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { supabase } from '../lib/supabase';
 import { useMe } from '../auth/AuthProvider';
 import { APP_NAME } from '../lib/config';
+import { pushWanted, syncPush } from '../lib/push';
 import { conversationName, displayName, messagePreview } from '../lib/format';
 import type { Conversation, Member, Message } from '../lib/types';
 
@@ -146,6 +147,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const notify = useCallback((m: Message) => {
     if (document.visibilityState === 'visible') return;
     if (localStorage.getItem('notify') !== 'on') return;
+    if (pushWanted()) return; // the service worker shows it instead
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const c = conversationsRef.current.find((x) => x.id === m.conversation_id);
     if (!c) return;
@@ -157,6 +159,18 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       navigateRef.current(`/c/${m.conversation_id}`);
       n.close();
     };
+  }, [me]);
+
+  // Push: refresh this device's subscription, and open chats tapped in a notification.
+  useEffect(() => {
+    syncPush();
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (e: globalThis.MessageEvent) => {
+      const url = e.data?.type === 'open' ? e.data.url : null;
+      if (typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')) navigateRef.current(url);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
   }, [me]);
 
   // ---------------------------------------------------------------- live feed

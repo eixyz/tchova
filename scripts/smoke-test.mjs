@@ -273,8 +273,53 @@ try {
     if (used.data?.user) users.push({ id: used.data.user.id, client: anon });
     const { data: counted } = await alice.client.from('invites').select('uses').eq('code', mine?.code ?? '').single();
     check('the invite counts one use', counted?.uses === 1, counted);
-    await admin.from('invites').delete().like('code', `${INVITE}%`);
     await admin.from('invites').delete().in('created_by', [alice.id]);
+  }
+
+  console.log('push subscriptions');
+  {
+    const fakeKey = 'B' + 'A'.repeat(86); // shape of a real p256dh key
+    const sub = { endpoint: `https://push.example.test/${run}`, p256dh: fakeKey, auth: 'A'.repeat(22) };
+    const { error: saveErr } = await alice.client.rpc('save_push_subscription', sub);
+    check('alice saves a push subscription', !saveErr, saveErr);
+    const { data: own } = await alice.client.from('push_subscriptions').select('endpoint').eq('endpoint', sub.endpoint);
+    check('alice sees her subscription', own?.length === 1, own);
+    const { data: bobSees } = await bob.client.from('push_subscriptions').select('endpoint').eq('endpoint', sub.endpoint);
+    check("bob cannot see alice's subscription", bobSees?.length === 0, bobSees);
+    const anon = createClient(URL_, PUBLIC_KEY, { auth: { persistSession: false } });
+    const { error: anonSave } = await anon.rpc('save_push_subscription', { ...sub, endpoint: `${sub.endpoint}-anon` });
+    check('signed-out visitors cannot save subscriptions', !!anonSave, anonSave);
+    const { error: direct } = await bob.client.from('push_subscriptions').insert({ ...sub, endpoint: `${sub.endpoint}-x` });
+    check('subscriptions cannot be inserted directly', !!direct, direct);
+    const { error: badEndpoint } = await alice.client.rpc('save_push_subscription', { ...sub, endpoint: 'http://insecure.test/x' });
+    check('only https endpoints are accepted', !!badEndpoint, badEndpoint);
+    const { error: gone } = await anon.rpc('push_gone', { secret: 'guess', endpoints: [sub.endpoint] });
+    check('push_gone needs the shared secret', !!gone, gone);
+    const { error: moved } = await bob.client.rpc('save_push_subscription', sub);
+    const { data: owner } = await admin.from('push_subscriptions').select('user_id').eq('endpoint', sub.endpoint).single();
+    check('a browser moves to the account that signs in on it', !moved && owner?.user_id === bob.id, moved ?? owner);
+    const { error: msgErr } = await alice.client.from('messages').insert({ conversation_id: dm, body: 'push trigger runs' });
+    check('sending still works with the push trigger (no Vault secrets set)', !msgErr, msgErr);
+    await bob.client.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+  }
+
+  console.log('delete account');
+  {
+    const dave = await makeUser('dave');
+    users.push(dave);
+    const { data: daveDm } = await dave.client.rpc('get_or_create_dm', { other_user: alice.id });
+    const { data: daveMsg } = await dave.client.from('messages').insert({ conversation_id: daveDm, body: 'bye soon' }).select('id').single();
+    const { error: delErr } = await dave.client.rpc('delete_my_account');
+    check('dave deletes his account', !delErr, delErr);
+    const { data: authUser } = await admin.auth.admin.getUserById(dave.id);
+    check('his login is gone', !authUser?.user, authUser);
+    const { data: profile } = await admin.from('profiles').select('id').eq('id', dave.id);
+    check('his profile is gone', profile?.length === 0, profile);
+    const { data: left } = await alice.client.from('messages').select('body, deleted_at, sender_id').eq('id', daveMsg?.id ?? '').single();
+    check('his messages are emptied for others', left && left.body === null && left.deleted_at !== null && left.sender_id === null, left);
+    const anon = createClient(URL_, PUBLIC_KEY, { auth: { persistSession: false } });
+    const { error: anonDel } = await anon.rpc('delete_my_account');
+    check('signed-out visitors cannot call it', !!anonDel, anonDel);
   }
 
   for (const u of users) await u.client.removeAllChannels();
@@ -282,10 +327,11 @@ try {
   failures++;
   console.error('  CRASH', e);
 } finally {
+  await admin.from('invites').delete().eq('code', INVITE);
   const ids = users.map((u) => u.id);
   if (ids.length) {
     await admin.from('conversations').delete().in('created_by', ids);
-    for (const id of ids) await admin.auth.admin.deleteUser(id);
+    for (const id of ids) await admin.auth.admin.deleteUser(id).catch(() => undefined);
   }
   console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
   process.exit(failures ? 1 : 0);

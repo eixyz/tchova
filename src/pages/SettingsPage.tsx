@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowLeft, Bell, Camera, Check, LoaderCircle, LogOut, Monitor, Moon, Sun, X } from 'lucide-react';
+import { ArrowLeft, Camera, Check, LoaderCircle, LogOut, Monitor, Moon, Sun, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth, useMe } from '../auth/AuthProvider';
 import { resizeImage } from '../lib/storage';
@@ -9,6 +9,9 @@ import { useTheme, type Theme } from '../lib/theme';
 import { Avatar } from '../components/Avatar';
 import { useToast } from '../components/Toast';
 import { InvitesSection } from '../components/InvitesSection';
+import { InstallSection, NotificationsSection } from '../components/DeviceSections';
+import { forgetThisDevice } from '../lib/push';
+import { DeleteAccount } from '../components/DeleteAccount';
 import { useUsernameStatus } from './AuthPage';
 
 export function SettingsPage() {
@@ -30,8 +33,6 @@ export function SettingsPage() {
   const [uploading, setUploading] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
-  const [notify, setNotify] = useState(
-    () => localStorage.getItem('notify') === 'on' && 'Notification' in window && Notification.permission === 'granted');
   const fileInput = useRef<HTMLInputElement>(null);
   const nameStatus = useUsernameStatus(username, profile?.username);
 
@@ -78,19 +79,6 @@ export function SettingsPage() {
     if (error) return toast(errorMessage(error));
     await supabase.storage.from('avatars').remove([old]);
     await refreshProfile();
-  }
-
-  async function toggleNotifications() {
-    if (notify) {
-      localStorage.setItem('notify', 'off');
-      setNotify(false);
-      return;
-    }
-    if (!('Notification' in window)) return toast('This browser does not support notifications.');
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') return toast('Notifications are blocked. Allow them in your browser’s site settings.');
-    localStorage.setItem('notify', 'on');
-    setNotify(true);
   }
 
   async function changePassword(e: FormEvent) {
@@ -204,15 +192,10 @@ export function SettingsPage() {
         </Section>
 
         <Section title="Notifications">
-          <label className="flex cursor-pointer items-center gap-3">
-            <Bell className="size-5 text-zinc-500" />
-            <span className="flex-1 text-sm">
-              Desktop notifications
-              <span className="block text-xs text-zinc-500">Show a notification for new messages while this tab is in the background.</span>
-            </span>
-            <Switch checked={notify} onChange={toggleNotifications} label="Desktop notifications" />
-          </label>
+          <NotificationsSection />
         </Section>
+
+        <InstallSection wrap={(body) => <Section title="Install the app">{body}</Section>} />
 
         <Section title="Account">
           <form onSubmit={changePassword} className="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -234,11 +217,15 @@ export function SettingsPage() {
             </button>
           </form>
           <button
-            onClick={() => supabase.auth.signOut()}
+            onClick={async () => { await forgetThisDevice(); await supabase.auth.signOut(); }}
             className="mt-6 flex items-center gap-2 text-sm font-medium text-red-600 hover:underline dark:text-red-400"
           >
             <LogOut className="size-4" /> Sign out
           </button>
+          <DeleteAccount me={me} avatarPath={profile?.avatar_path ?? null} />
+          <p className="mt-6 text-xs text-zinc-500">
+            <Link to="/privacy" className="hover:underline">Privacy</Link>
+          </p>
         </Section>
       </div>
     </div>
@@ -254,17 +241,3 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Switch({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={onChange}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${checked ? 'bg-brand-700' : 'bg-zinc-300 dark:bg-zinc-700'}`}
-    >
-      <span className={`inline-block size-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5.5' : 'translate-x-0.5'}`} />
-    </button>
-  );
-}

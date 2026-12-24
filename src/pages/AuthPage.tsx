@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Check, LoaderCircle, MessageCircle, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { APP_NAME } from '../lib/config';
@@ -181,6 +181,13 @@ export function AuthPage() {
             </div>
           )}
 
+          {mode === 'signup' && (
+            <p className="text-xs text-zinc-500">
+              By creating an account you confirm you are 16 or older and accept the{' '}
+              <Link to="/privacy" className="text-brand-700 hover:underline dark:text-brand-400">privacy notice</Link>.
+            </p>
+          )}
+
           {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">{error}</p>}
           {notice && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">{notice}</p>}
 
@@ -196,6 +203,9 @@ export function AuthPage() {
           ) : (
             <>Already have an account? <button className="font-medium text-brand-700 hover:underline dark:text-brand-400" onClick={() => switchTo('signin')}>Sign in</button></>
           )}
+        </p>
+        <p className="mt-3 text-center text-xs text-zinc-500">
+          <Link to="/privacy" className="hover:underline">Privacy</Link>
         </p>
       </div>
     </div>
