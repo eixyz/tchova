@@ -122,5 +122,10 @@ live in `~/tchova-keys/worker-secrets.txt`, outside the repo.
 7. Open the site, sign up with your code, make invites in Settings and send
    the links to friends.
 
+Notes: every new account needs an invite, including users added by hand in
+the Supabase dashboard (put `{"invite_code": "..."}` in their user metadata).
+Free Supabase projects pause after a week without any activity; a chat in use
+keeps it awake.
+
 Local push testing: `.dev.vars` holds a local-only key pair;
 `npx wrangler dev --port 8787` runs the Worker (build first).
