@@ -27,7 +27,7 @@ Mailpit (where sign-up and password-reset emails land locally).
 | `npm run db:start` / `db:stop` | Start / stop local Supabase (data is kept) |
 | `npm run db:reset` | Wipe the local database and re-apply migrations |
 | `npm run db:seed` | Create demo users and chats |
-| `npm run test:smoke` | 50+ checks of the database rules, realtime and storage |
+| `npm run test:smoke` | ~80 checks of the database rules, realtime, storage, invites and push |
 
 ## Features
 
@@ -42,7 +42,10 @@ Mailpit (where sign-up and password-reset emails land locally).
 - Image and file attachments (paste, drag and drop or 📎; up to 10 MB)
 - Message history loads as you scroll up; failed sends can be retried
 - Profile photo, name and username; light / dark / system theme
-- Desktop notifications while the tab is in the background
+- Push notifications on phones and computers, even with the app closed
+  (Web Push via the Worker; iPhone needs the app on the Home Screen)
+- Installable as an app (manifest + service worker)
+- Delete account; privacy page at `/privacy`
 - Works on phones: the list and the chat take turns on small screens
 
 ## How it is built
@@ -81,12 +84,43 @@ Supabase's native runtime instead of Docker. Supabase marks it experimental.
 To go back to Docker: install Docker, remove that line, run
 `supabase stack destroy`, then `supabase start`.
 
-## Deploying later
+## Going live (tchova.eloviada.com)
 
-1. Create a Supabase project, then `supabase link` and `supabase db push`
-   (applies the migrations). Then make the first invite in the SQL editor:
-   `insert into public.invites (code, max_uses) values ('YOUR-CODE', 1);`
-2. In Auth settings: set the Site URL and redirect URLs to your domain, keep
-   email confirmation on, and set minimum password length to 8.
-3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the build.
-   The secret key never goes in the frontend.
+Hosting: Supabase (database, login, files, realtime) and a Cloudflare Worker
+(`worker/`) that serves the app and sends push notifications. Push secrets
+live in `~/tchova-keys/worker-secrets.txt`, outside the repo.
+
+1. **GitHub**: create the private repo `eixyz/tchova`, then
+   `git remote add origin git@github.com:eixyz/tchova.git && git push -u origin main`.
+2. **Supabase**: create the project (region close to Mozambique, e.g.
+   Frankfurt or South Africa if offered). Then locally:
+   `npx supabase link --project-ref <ref>` and `npx supabase db push`
+   (applies all migrations).
+3. **Supabase → Authentication**:
+   - URL configuration: Site URL `https://tchova.eloviada.com`, redirect URLs
+     `https://tchova.eloviada.com/**`.
+   - Email provider: confirm email **on**, minimum password length 8.
+   - SMTP (Resend): host `smtp.resend.com`, port 465, user `resend`, password a
+     Resend API key, sender `Tchova <noreply@eloviada.com>`.
+   - Email templates: paste `supabase/templates/confirmation.html` (Confirm
+     signup), `recovery.html` (Reset password) and `email_change.html`
+     (Change email), with the subjects from `supabase/config.jsonc`.
+4. **Supabase → SQL editor**:
+   ```sql
+   select vault.create_secret('https://tchova.eloviada.com/api/push', 'tchova_push_url');
+   select vault.create_secret('<PUSH_SECRET from worker-secrets.txt>', 'tchova_push_secret');
+   insert into public.invites (code, max_uses) values ('<YOUR-FIRST-CODE>', 1);
+   ```
+5. **Build settings**: put the project URL and publishable key in
+   `.env.production`, and the same two values in `vars` in `wrangler.jsonc`
+   (all public). Commit and push.
+6. **Cloudflare → Workers → Create → Import a repository** `eixyz/tchova`:
+   build command `npm run build`, deploy command `npx wrangler deploy`. Then
+   Settings → Variables and Secrets: add `VAPID_PUBLIC_KEY`,
+   `VAPID_PRIVATE_KEY` and `PUSH_SECRET` as type **Secret**. The custom domain
+   `tchova.eloviada.com` comes from `wrangler.jsonc`.
+7. Open the site, sign up with your code, make invites in Settings and send
+   the links to friends.
+
+Local push testing: `.dev.vars` holds a local-only key pair;
+`npx wrangler dev --port 8787` runs the Worker (build first).
