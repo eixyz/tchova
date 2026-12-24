@@ -1,0 +1,194 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Check, LoaderCircle, MessageCircle, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { APP_NAME } from '../lib/config';
+import { errorMessage } from '../lib/errors';
+
+type Mode = 'signin' | 'signup' | 'forgot';
+
+export function AuthPage() {
+  const [mode, setMode] = useState<Mode>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [username, setUsername] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const nameStatus = useUsernameStatus(mode === 'signup' ? username : '');
+
+  function switchTo(m: Mode) {
+    setMode(m);
+    setError(null);
+    setNotice(null);
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      if (mode === 'signin') {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      } else if (mode === 'signup') {
+        if (nameStatus !== 'available') throw new Error('Choose an available username first.');
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { username: username.toLowerCase(), display_name: displayName.trim() },
+            emailRedirectTo: window.location.origin,
+          },
+        });
+        if (error) throw error;
+        if (!data.session) setNotice('Almost there: check your email and click the link to confirm your account.');
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw error;
+        setNotice('If an account exists for that email, a reset link is on its way.');
+      }
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-full items-center justify-center bg-gradient-to-b from-brand-50 to-white px-4 py-10 dark:from-brand-950/40 dark:to-zinc-950">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <span className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-brand-700 text-white shadow-lg shadow-brand-700/30">
+            <MessageCircle className="size-7" />
+          </span>
+          <h1 className="text-2xl font-bold tracking-tight">{APP_NAME}</h1>
+          <p className="mt-1 text-sm text-zinc-500">
+            {mode === 'signup' ? 'Create your account' : mode === 'forgot' ? 'Reset your password' : 'Welcome back'}
+          </p>
+        </div>
+
+        <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          {mode === 'signup' && (
+            <>
+              <div>
+                <label className="label" htmlFor="display-name">Your name</label>
+                <input
+                  id="display-name"
+                  className="input"
+                  required
+                  maxLength={50}
+                  autoComplete="name"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label" htmlFor="username">Username</label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-zinc-400">@</span>
+                  <input
+                    id="username"
+                    className="input pr-9 pl-7"
+                    required
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    maxLength={24}
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                  />
+                  <span className="absolute top-1/2 right-3 -translate-y-1/2">
+                    {nameStatus === 'checking' && <LoaderCircle className="size-4 animate-spin text-zinc-400" />}
+                    {nameStatus === 'available' && <Check className="size-4 text-emerald-600" />}
+                    {nameStatus === 'taken' && <X className="size-4 text-red-600" />}
+                  </span>
+                </div>
+                <p className={`mt-1 text-xs ${nameStatus === 'taken' ? 'text-red-600' : 'text-zinc-500'}`}>
+                  {nameStatus === 'taken' ? 'That username is taken.' : '3–24 characters: letters, numbers and _'}
+                </p>
+              </div>
+            </>
+          )}
+
+          <div>
+            <label className="label" htmlFor="email">Email</label>
+            <input
+              id="email"
+              className="input"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+
+          {mode !== 'forgot' && (
+            <div>
+              <div className="flex items-baseline justify-between">
+                <label className="label" htmlFor="password">Password</label>
+                {mode === 'signin' && (
+                  <button type="button" className="text-xs text-brand-700 hover:underline dark:text-brand-400" onClick={() => switchTo('forgot')}>
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <input
+                id="password"
+                className="input"
+                type="password"
+                required
+                minLength={mode === 'signup' ? 8 : undefined}
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              {mode === 'signup' && <p className="mt-1 text-xs text-zinc-500">At least 8 characters.</p>}
+            </div>
+          )}
+
+          {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">{error}</p>}
+          {notice && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">{notice}</p>}
+
+          <button className="btn-primary w-full py-2.5" disabled={busy}>
+            {busy && <LoaderCircle className="size-4 animate-spin" />}
+            {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-sm text-zinc-600 dark:text-zinc-400">
+          {mode === 'signin' ? (
+            <>New here? <button className="font-medium text-brand-700 hover:underline dark:text-brand-400" onClick={() => switchTo('signup')}>Create an account</button></>
+          ) : (
+            <>Already have an account? <button className="font-medium text-brand-700 hover:underline dark:text-brand-400" onClick={() => switchTo('signin')}>Sign in</button></>
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+type NameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
+
+export function useUsernameStatus(name: string, current?: string): NameStatus {
+  const [status, setStatus] = useState<NameStatus>('idle');
+
+  useEffect(() => {
+    if (!name) return setStatus('idle');
+    if (name === current) return setStatus('available');
+    if (!/^[a-z0-9_]{3,24}$/.test(name)) return setStatus('invalid');
+    setStatus('checking');
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const { data, error } = await supabase.rpc('username_available', { name });
+      if (!cancelled) setStatus(error ? 'idle' : data ? 'available' : 'taken');
+    }, 300);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [name, current]);
+
+  return status;
+}

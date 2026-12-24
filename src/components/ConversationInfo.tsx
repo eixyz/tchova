@@ -1,0 +1,209 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { Crown, LogOut, Pencil, UserMinus, UserPlus } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { errorMessage } from '../lib/errors';
+import { formatLastSeen, otherMember } from '../lib/format';
+import type { Conversation, Member } from '../lib/types';
+import { useMe } from '../auth/AuthProvider';
+import { useChat } from '../chat/ChatProvider';
+import { Avatar } from './Avatar';
+import { ConfirmModal, Modal } from './Modal';
+import { UserPicker } from './UserPicker';
+import { useToast } from './Toast';
+
+export function ConversationInfo({ conv, onClose }: { conv: Conversation; onClose: () => void }) {
+  return conv.is_group ? <GroupInfo conv={conv} onClose={onClose} /> : <DirectInfo conv={conv} onClose={onClose} />;
+}
+
+function DirectInfo({ conv, onClose }: { conv: Conversation; onClose: () => void }) {
+  const { id: me } = useMe();
+  const { online } = useChat();
+  const other = otherMember(conv, me);
+  const p = other?.profile;
+  const memberSince = p ? new Date(p.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '';
+
+  return (
+    <Modal title="Contact info" onClose={onClose}>
+      {p ? (
+        <div className="flex flex-col items-center py-4 text-center">
+          <Avatar name={p.display_name} seed={p.id} path={p.avatar_path} size="xl" />
+          <h3 className="mt-4 text-xl font-semibold">{p.display_name}</h3>
+          <p className="text-sm text-zinc-500">@{p.username}</p>
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            {online.has(p.id) ? <span className="text-emerald-600 dark:text-emerald-400">Online</span> : formatLastSeen(p.last_seen_at)}
+          </p>
+          <p className="mt-1 text-xs text-zinc-500">Member since {memberSince}</p>
+        </div>
+      ) : (
+        <p className="py-6 text-center text-sm text-zinc-500">This account was deleted.</p>
+      )}
+    </Modal>
+  );
+}
+
+function GroupInfo({ conv, onClose }: { conv: Conversation; onClose: () => void }) {
+  const { id: me } = useMe();
+  const { online, refresh } = useChat();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [renaming, setRenaming] = useState(false);
+  const [title, setTitle] = useState(conv.title ?? '');
+  const [adding, setAdding] = useState(false);
+  const [confirm, setConfirm] = useState<null | { kind: 'leave' } | { kind: 'remove'; member: Member }>(null);
+
+  const myRole = conv.members.find((m) => m.user_id === me)?.role;
+  const isAdmin = myRole === 'admin';
+  const members = [...conv.members].sort((a, b) =>
+    (a.user_id === me ? -1 : b.user_id === me ? 1 : 0)
+    || (a.role === b.role ? 0 : a.role === 'admin' ? -1 : 1)
+    || (a.profile?.display_name ?? '').localeCompare(b.profile?.display_name ?? ''));
+
+  async function call(fn: string, args: Record<string, unknown>, success?: string) {
+    const { error } = await supabase.rpc(fn, args);
+    if (error) {
+      toast(errorMessage(error));
+      return false;
+    }
+    if (success) toast(success, 'success');
+    await refresh();
+    return true;
+  }
+
+  async function saveTitle() {
+    if (title.trim() === conv.title) return setRenaming(false);
+    if (await call('rename_group', { conv: conv.id, new_title: title })) setRenaming(false);
+  }
+
+  async function leave() {
+    if (await call('remove_group_member', { conv: conv.id, target: me })) {
+      onClose();
+      navigate('/');
+    }
+  }
+
+  return (
+    <>
+      <Modal title="Group info" onClose={onClose} wide>
+        <div className="flex flex-col items-center pb-4 text-center">
+          <Avatar name={conv.title ?? 'Group'} seed={conv.id} group size="xl" />
+          {renaming ? (
+            <form className="mt-4 flex w-full max-w-xs gap-2" onSubmit={(e) => { e.preventDefault(); saveTitle(); }}>
+              <input className="input" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} autoFocus />
+              <button className="btn-primary" disabled={!title.trim()}>Save</button>
+            </form>
+          ) : (
+            <h3 className="mt-4 flex items-center gap-2 text-xl font-semibold">
+              {conv.title}
+              {isAdmin && (
+                <button className="icon-btn size-7" onClick={() => setRenaming(true)} aria-label="Rename group">
+                  <Pencil className="size-4" />
+                </button>
+              )}
+            </h3>
+          )}
+          <p className="text-sm text-zinc-500">{conv.members.length} {conv.members.length === 1 ? 'member' : 'members'}</p>
+        </div>
+
+        {isAdmin && (
+          adding ? (
+            <div className="mb-4 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-sm font-medium">Add people</span>
+                <button className="text-sm text-brand-700 hover:underline dark:text-brand-400" onClick={() => setAdding(false)}>Done</button>
+              </div>
+              <UserPicker
+                autoFocus
+                exclude={new Set(conv.members.map((m) => m.user_id))}
+                onPick={(p) => call('add_group_members', { conv: conv.id, member_ids: [p.id] }, `${p.display_name} was added`)}
+              />
+            </div>
+          ) : (
+            <button
+              className="mb-2 flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              onClick={() => setAdding(true)}
+            >
+              <span className="flex size-8 items-center justify-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
+                <UserPlus className="size-4" />
+              </span>
+              <span className="text-sm font-medium">Add people</span>
+            </button>
+          )
+        )}
+
+        <ul className="space-y-0.5">
+          {members.map((m) => {
+            const p = m.profile;
+            const isMe = m.user_id === me;
+            return (
+              <li key={m.user_id} className="group flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                <Avatar name={p?.display_name ?? '?'} seed={m.user_id} path={p?.avatar_path} size="sm" online={online.has(m.user_id)} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">
+                    {isMe ? 'You' : p?.display_name ?? 'Deleted user'}
+                  </span>
+                  <span className="block truncate text-xs text-zinc-500">
+                    {p ? `@${p.username}` : ''}
+                  </span>
+                </span>
+                {m.role === 'admin' && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                    <Crown className="size-3" /> Admin
+                  </span>
+                )}
+                {isAdmin && !isMe && (
+                  <span className="flex gap-0.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                    <button
+                      className="icon-btn size-8"
+                      title={m.role === 'admin' ? 'Remove as admin' : 'Make admin'}
+                      aria-label={m.role === 'admin' ? 'Remove as admin' : 'Make admin'}
+                      onClick={() => call('set_member_role', { conv: conv.id, target: m.user_id, new_role: m.role === 'admin' ? 'member' : 'admin' })}
+                    >
+                      <Crown className="size-4" />
+                    </button>
+                    <button
+                      className="icon-btn size-8 text-red-600 dark:text-red-400"
+                      title="Remove from group"
+                      aria-label="Remove from group"
+                      onClick={() => setConfirm({ kind: 'remove', member: m })}
+                    >
+                      <UserMinus className="size-4" />
+                    </button>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+
+        <button
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+          onClick={() => setConfirm({ kind: 'leave' })}
+        >
+          <LogOut className="size-4" /> Leave group
+        </button>
+      </Modal>
+
+      {confirm?.kind === 'leave' && (
+        <ConfirmModal
+          title="Leave group?"
+          text={`You will stop receiving messages from “${conv.title}”.${conv.members.length === 1 ? ' You are the last member, so the group will be deleted.' : ''}`}
+          confirmLabel="Leave"
+          danger
+          onConfirm={leave}
+          onClose={() => setConfirm(null)}
+        />
+      )}
+      {confirm?.kind === 'remove' && (
+        <ConfirmModal
+          title="Remove from group?"
+          text={`${confirm.member.profile?.display_name ?? 'This person'} will be removed from “${conv.title}”.`}
+          confirmLabel="Remove"
+          danger
+          onConfirm={() => call('remove_group_member', { conv: conv.id, target: confirm.member.user_id })}
+          onClose={() => setConfirm(null)}
+        />
+      )}
+    </>
+  );
+}

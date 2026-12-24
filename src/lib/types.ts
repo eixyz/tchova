@@ -1,0 +1,51 @@
+export type Profile = {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_path: string | null;
+  created_at: string;
+  last_seen_at: string;
+};
+
+export type Member = {
+  conversation_id: string;
+  user_id: string;
+  role: 'admin' | 'member';
+  joined_at: string;
+  last_read_at: string;
+  profile: Profile | null;
+};
+
+export type Message = {
+  id: string;
+  conversation_id: string;
+  sender_id: string | null;
+  body: string | null;
+  reply_to_id: string | null;
+  attachment_path: string | null;
+  attachment_name: string | null;
+  attachment_type: string | null;
+  attachment_size: number | null;
+  created_at: string;
+  edited_at: string | null;
+  deleted_at: string | null;
+};
+
+/** A message on this device that the server has not confirmed yet. */
+export type LocalMessage = Message & {
+  pending?: 'sending' | 'failed';
+  /** Kept so a failed send can be retried. */
+  localFile?: File;
+};
+
+export type Conversation = {
+  id: string;
+  is_group: boolean;
+  title: string | null;
+  created_by: string | null;
+  created_at: string;
+  last_message_at: string | null;
+  members: Member[];
+  unread: number;
+  lastMessage: Message | null;
+};
