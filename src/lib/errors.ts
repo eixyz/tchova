@@ -5,6 +5,7 @@ export function errorMessage(e: unknown): string {
   const err = e as { message?: string; code?: string };
   const msg = err.message ?? 'Something went wrong';
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'Cannot reach the server. Check your connection.';
+  if (/invite_required/i.test(msg)) return 'That invite code does not work. Ask a friend for a new one.';
   if (/Invalid login credentials/i.test(msg)) return 'Wrong email or password.';
   if (/User already registered/i.test(msg)) return 'An account with this email already exists.';
   if (/duplicate key.*username/i.test(msg)) return 'That username is taken.';

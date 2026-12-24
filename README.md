@@ -31,6 +31,9 @@ Mailpit (where sign-up and password-reset emails land locally).
 
 ## Features
 
+- Invite-only sign-up: each person can make up to 5 codes (5 uses, 30 days),
+  shared as a link (`/login?invite=CODE`); the database refuses sign-ups
+  without a valid code
 - Sign up with name, @username (checked live) and email; sign in; reset password
 - Direct messages and groups (create, rename, add/remove people, admins, leave)
 - Real-time messages, typing indicator, online status, "last seen"
@@ -55,7 +58,8 @@ scripts/               smoke test and demo seed
 
 Security lives in the database. Clients can only read conversations they are
 members of, send messages as themselves, and edit their own profile.
-Everything else (starting chats, membership, edits, deletes, read receipts)
+Sign-up needs an invite: a `before insert` trigger on `auth.users` uses up
+one code or refuses the account. Everything else (starting chats, membership, edits, deletes, read receipts)
 goes through `security definer` functions that check the rules. Attachments
 sit in a private bucket that only members of that conversation can read.
 
@@ -72,7 +76,7 @@ The name is `APP_NAME` in `src/lib/config.ts` (plus `<title>` in
 
 ## Local stack notes
 
-`supabase/config.jsonc` sets `"experimental": { "stack": true }`, which uses
+`supabase/config.jsonc` sets `"experimental": { "stack": { "enabled": true } }`, which uses
 Supabase's native runtime instead of Docker. Supabase marks it experimental.
 To go back to Docker: install Docker, remove that line, run
 `supabase stack destroy`, then `supabase start`.
@@ -80,7 +84,8 @@ To go back to Docker: install Docker, remove that line, run
 ## Deploying later
 
 1. Create a Supabase project, then `supabase link` and `supabase db push`
-   (applies the migration).
+   (applies the migrations). Then make the first invite in the SQL editor:
+   `insert into public.invites (code, max_uses) values ('YOUR-CODE', 1);`
 2. In Auth settings: set the Site URL and redirect URLs to your domain, keep
    email confirmation on, and set minimum password length to 8.
 3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the build.

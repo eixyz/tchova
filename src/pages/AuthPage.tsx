@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
 import { Check, LoaderCircle, MessageCircle, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { APP_NAME } from '../lib/config';
@@ -7,7 +8,10 @@ import { errorMessage } from '../lib/errors';
 type Mode = 'signin' | 'signup' | 'forgot';
 
 export function AuthPage() {
-  const [mode, setMode] = useState<Mode>('signin');
+  const [params] = useSearchParams();
+  const inviteFromLink = (params.get('invite') ?? '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  const [mode, setMode] = useState<Mode>(inviteFromLink ? 'signup' : 'signin');
+  const [invite, setInvite] = useState(inviteFromLink);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -16,6 +20,7 @@ export function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const nameStatus = useUsernameStatus(mode === 'signup' ? username : '');
+  const inviteStatus = useInviteStatus(mode === 'signup' ? invite : '');
 
   function switchTo(m: Mode) {
     setMode(m);
@@ -33,12 +38,13 @@ export function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       } else if (mode === 'signup') {
+        if (inviteStatus === 'invalid') throw new Error('That invite code does not work. Ask a friend for a new one.');
         if (nameStatus !== 'available') throw new Error('Choose an available username first.');
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            data: { username: username.toLowerCase(), display_name: displayName.trim() },
+            data: { username: username.toLowerCase(), display_name: displayName.trim(), invite_code: invite },
             emailRedirectTo: window.location.origin,
           },
         });
@@ -74,6 +80,30 @@ export function AuthPage() {
         <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           {mode === 'signup' && (
             <>
+              <div>
+                <label className="label" htmlFor="invite">Invite code</label>
+                <div className="relative">
+                  <input
+                    id="invite"
+                    className="input pr-9 font-mono tracking-wider uppercase"
+                    required
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    maxLength={32}
+                    value={invite}
+                    onChange={(e) => setInvite(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))}
+                  />
+                  <span className="absolute top-1/2 right-3 -translate-y-1/2">
+                    {inviteStatus === 'checking' && <LoaderCircle className="size-4 animate-spin text-zinc-400" />}
+                    {inviteStatus === 'valid' && <Check className="size-4 text-emerald-600" />}
+                    {inviteStatus === 'invalid' && <X className="size-4 text-red-600" />}
+                  </span>
+                </div>
+                <p className={`mt-1 text-xs ${inviteStatus === 'invalid' ? 'text-red-600' : 'text-zinc-500'}`}>
+                  {inviteStatus === 'invalid' ? 'This code is wrong, used up or expired.' : `${APP_NAME} is invite-only. Ask a friend who uses it for a code.`}
+                </p>
+              </div>
               <div>
                 <label className="label" htmlFor="display-name">Your name</label>
                 <input
@@ -170,6 +200,25 @@ export function AuthPage() {
       </div>
     </div>
   );
+}
+
+type InviteStatus = 'idle' | 'checking' | 'valid' | 'invalid';
+
+function useInviteStatus(code: string): InviteStatus {
+  const [status, setStatus] = useState<InviteStatus>('idle');
+
+  useEffect(() => {
+    if (code.length < 6) return setStatus('idle');
+    setStatus('checking');
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const { data, error } = await supabase.rpc('invite_valid', { code });
+      if (!cancelled) setStatus(error ? 'idle' : data ? 'valid' : 'invalid');
+    }, 300);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [code]);
+
+  return status;
 }
 
 type NameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';

@@ -20,11 +20,16 @@ const people = [
   { key: 'carla', name: 'Carla Mendes' },
 ];
 
+// Sign-up is invite-only; the demo accounts share one code made with the secret key.
+const SEED_INVITE = 'DEMO-SEED';
+const { error: inviteError } = await admin.from('invites').upsert({ code: SEED_INVITE, max_uses: 50, uses: 0 });
+if (inviteError) throw inviteError;
+
 async function user({ key, name }) {
   const email = `${key}@example.com`;
   const { error } = await admin.auth.admin.createUser({
     email, password: PASSWORD, email_confirm: true,
-    user_metadata: { username: key, display_name: name },
+    user_metadata: { username: key, display_name: name, invite_code: SEED_INVITE },
   });
   if (error && !/already been registered|already exists/i.test(error.message)) throw error;
   const client = createClient(URL_, PUBLIC_KEY, { auth: { persistSession: false } });

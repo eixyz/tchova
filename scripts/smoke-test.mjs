@@ -22,6 +22,13 @@ function check(name, ok, detail) {
   }
 }
 
+// Sign-up is invite-only: test users use a code made with the secret key.
+const INVITE = `SMOKE-${run}`.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 32);
+{
+  const { error } = await admin.from('invites').insert({ code: INVITE, max_uses: 50 });
+  if (error) throw error;
+}
+
 async function makeUser(name) {
   const email = `${name}.${run}@example.com`;
   const username = `${name}_${run}`;
@@ -29,7 +36,7 @@ async function makeUser(name) {
     email,
     password: PASSWORD,
     email_confirm: true,
-    user_metadata: { username, display_name: name[0].toUpperCase() + name.slice(1) },
+    user_metadata: { username, display_name: name[0].toUpperCase() + name.slice(1), invite_code: INVITE },
   });
   if (error) throw error;
   const client = createClient(URL_, PUBLIC_KEY, { auth: { persistSession: false } });
@@ -237,6 +244,38 @@ try {
   await bob.client.rpc('remove_group_member', { conv: group, target: bob.id });
   const { data: groupLeft } = await admin.from('conversations').select('id').eq('id', group);
   check('empty group is deleted', groupLeft?.length === 0, groupLeft);
+
+  console.log('invites');
+  {
+    const anon = createClient(URL_, PUBLIC_KEY, { auth: { persistSession: false } });
+    const noCode = await anon.auth.signUp({ email: `nocode.${run}@example.com`, password: PASSWORD, options: { data: { username: `nocode_${run}` } } });
+    check('sign-up without an invite is refused', !!noCode.error && !noCode.data?.user, noCode.error?.message);
+    const badCode = await anon.auth.signUp({ email: `badcode.${run}@example.com`, password: PASSWORD, options: { data: { username: `badcode_${run}`, invite_code: 'NOT-A-CODE' } } });
+    check('sign-up with a wrong invite is refused', !!badCode.error && !badCode.data?.user, badCode.error?.message);
+    const { data: validAnon } = await anon.rpc('invite_valid', { code: INVITE.toLowerCase() });
+    check('anyone can check a code (case-insensitive)', validAnon === true, validAnon);
+    const { error: anonCreate } = await anon.rpc('create_invite');
+    check('signed-out visitors cannot create invites', !!anonCreate, anonCreate);
+    const { data: mine, error: createErr } = await alice.client.rpc('create_invite');
+    check('alice creates an invite', !createErr && /^[A-Z0-9]{10}$/.test(mine?.code ?? ''), createErr ?? mine);
+    const { data: seenByBob } = await bob.client.from('invites').select('code').eq('code', mine?.code ?? '');
+    check("bob cannot see alice's invites", seenByBob?.length === 0, seenByBob);
+    const { error: forged } = await alice.client.from('invites').insert({ code: `FORGED-${run}`.toUpperCase(), max_uses: 50 });
+    check('invites cannot be inserted directly', !!forged, forged);
+    const { error: bumped } = await alice.client.from('invites').update({ max_uses: 50 }).eq('code', mine?.code ?? '');
+    const { data: after } = await alice.client.from('invites').select('max_uses').eq('code', mine?.code ?? '').single();
+    check('invites cannot be changed directly', after?.max_uses === 5, bumped ?? after);
+    for (let i = 0; i < 4; i++) await alice.client.rpc('create_invite');
+    const { error: sixth } = await alice.client.rpc('create_invite');
+    check('at most 5 working invites per person', !!sixth, sixth);
+    const used = await anon.auth.signUp({ email: `invited.${run}@example.com`, password: PASSWORD, options: { data: { username: `invited_${run}`, invite_code: mine?.code } } });
+    check("sign-up with alice's invite works", !used.error && !!used.data?.user, used.error?.message);
+    if (used.data?.user) users.push({ id: used.data.user.id, client: anon });
+    const { data: counted } = await alice.client.from('invites').select('uses').eq('code', mine?.code ?? '').single();
+    check('the invite counts one use', counted?.uses === 1, counted);
+    await admin.from('invites').delete().like('code', `${INVITE}%`);
+    await admin.from('invites').delete().in('created_by', [alice.id]);
+  }
 
   for (const u of users) await u.client.removeAllChannels();
 } catch (e) {

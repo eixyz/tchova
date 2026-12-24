@@ -8,6 +8,7 @@ import { errorMessage } from '../lib/errors';
 import { useTheme, type Theme } from '../lib/theme';
 import { Avatar } from '../components/Avatar';
 import { useToast } from '../components/Toast';
+import { InvitesSection } from '../components/InvitesSection';
 import { useUsernameStatus } from './AuthPage';
 
 export function SettingsPage() {
@@ -18,6 +19,13 @@ export function SettingsPage() {
 
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
+  // The profile can arrive after this page first renders (opening /settings directly).
+  const [filledFor, setFilledFor] = useState(profile?.id);
+  if (profile && filledFor !== profile.id) {
+    setFilledFor(profile.id);
+    setDisplayName(profile.display_name);
+    setUsername(profile.username);
+  }
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [newPassword, setNewPassword] = useState('');
@@ -164,6 +172,10 @@ export function SettingsPage() {
               {saving && <LoaderCircle className="size-4 animate-spin" />} Save changes
             </button>
           </form>
+        </Section>
+
+        <Section title="Invite friends">
+          <InvitesSection />
         </Section>
 
         <Section title="Appearance">
