@@ -79,14 +79,14 @@ export function Composer(p: Props) {
 
   if (p.lockedReason) {
     return (
-      <div className="border-t border-zinc-200 bg-zinc-50 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="border-t border-zinc-200 bg-zinc-50 px-4 pt-3 pb-3 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
         {p.lockedReason}
       </div>
     );
   }
 
   return (
-    <div className="border-t border-zinc-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="border-t border-zinc-200 bg-white px-3 pt-2 pb-2 dark:border-zinc-800 dark:bg-zinc-950">
       {(p.replyTo || p.editing) && (
         <div className="mb-2 flex items-center gap-3 rounded-lg bg-zinc-100 px-3 py-2 dark:bg-zinc-900">
           {p.editing ? <Pencil className="size-4 shrink-0 text-brand-600" /> : <Reply className="size-4 shrink-0 text-brand-600" />}

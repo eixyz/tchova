@@ -35,7 +35,7 @@ export function Modal({ title, onClose, children, footer, wide }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex animate-fade-in items-end justify-center bg-black/40 sm:items-center sm:p-4"
+      className="fixed inset-0 z-40 flex animate-fade-in items-end justify-center bg-black/40 pt-[env(safe-area-inset-top)] pb-[max(env(safe-area-inset-bottom),var(--keyboard,0px))] sm:items-center sm:p-4"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
@@ -43,7 +43,7 @@ export function Modal({ title, onClose, children, footer, wide }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`flex max-h-[90dvh] w-full animate-pop flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl dark:bg-zinc-900 ${wide ? 'sm:max-w-lg' : 'sm:max-w-md'}`}
+        className={`flex max-h-[min(90dvh,100%)] w-full animate-pop flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl dark:bg-zinc-900 ${wide ? 'sm:max-w-lg' : 'sm:max-w-md'}`}
       >
         <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
           <h2 className="text-base font-semibold">{title}</h2>
