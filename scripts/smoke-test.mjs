@@ -36,7 +36,7 @@ async function makeUser(name) {
     email,
     password: PASSWORD,
     email_confirm: true,
-    user_metadata: { username, display_name: name[0].toUpperCase() + name.slice(1), invite_code: INVITE },
+    user_metadata: { username, first_name: name[0].toUpperCase() + name.slice(1), last_name: 'Test', invite_code: INVITE },
   });
   if (error) throw error;
   const client = createClient(URL_, PUBLIC_KEY, { auth: { persistSession: false } });
@@ -320,6 +320,65 @@ try {
     const anon = createClient(URL_, PUBLIC_KEY, { auth: { persistSession: false } });
     const { error: anonDel } = await anon.rpc('delete_my_account');
     check('signed-out visitors cannot call it', !!anonDel, anonDel);
+  }
+
+  console.log('names, privileges, admin');
+  {
+    const { data: me1 } = await alice.client.from('profiles').select('first_name, last_name, display_name, role').eq('id', alice.id).single();
+    check('sign-up fills first and last name', me1?.first_name === 'Alice' && me1?.last_name === 'Test' && me1?.display_name === 'Alice Test', me1);
+    const { error: rename } = await alice.client.from('profiles').update({ first_name: 'Alicia', last_name: 'Souza' }).eq('id', alice.id);
+    const { data: me2 } = await alice.client.from('profiles').select('display_name').eq('id', alice.id).single();
+    check('changing names updates the shown name', !rename && me2?.display_name === 'Alicia Souza', rename ?? me2);
+    const { error: selfAdmin } = await alice.client.from('profiles').update({ role: 'admin' }).eq('id', alice.id);
+    check('nobody can make themselves admin', !!selfAdmin, selfAdmin);
+    const { error: selfUnsuspend } = await alice.client.from('profiles').update({ suspended_at: null }).eq('id', alice.id);
+    check('nobody can change their own suspension', !!selfUnsuspend, selfUnsuspend);
+    const { error: nonAdmin } = await alice.client.rpc('admin_users', {});
+    check('non-admins cannot list users', !!nonAdmin, nonAdmin);
+    const { error: nonAdminSuspend } = await alice.client.rpc('admin_set_suspended', { target: bob.id, suspend: true });
+    check('non-admins cannot suspend', !!nonAdminSuspend, nonAdminSuspend);
+
+    await admin.from('profiles').update({ role: 'admin' }).eq('id', alice.id); // as the SQL editor would
+    const { data: list, error: listErr } = await alice.client.rpc('admin_users', { q: bob.username });
+    check('admin lists users with email', !listErr && list?.[0]?.id === bob.id && /@example\.com$/.test(list?.[0]?.email ?? ''), listErr ?? list);
+    const { error: edit } = await alice.client.rpc('admin_update_profile', { target: bob.id, new_first_name: 'Roberto', new_last_name: null, new_username: `rob_${run}` });
+    const { data: bobNow } = await bob.client.from('profiles').select('display_name, username').eq('id', bob.id).single();
+    check('admin edits names and username', !edit && bobNow?.display_name === 'Roberto' && bobNow?.username === `rob_${run}`, edit ?? bobNow);
+    const { error: takenName } = await alice.client.rpc('admin_update_profile', { target: bob.id, new_first_name: 'Roberto', new_last_name: null, new_username: carol.username });
+    check('admin cannot give a taken username', !!takenName, takenName);
+    const { error: selfManage } = await alice.client.rpc('admin_set_suspended', { target: alice.id, suspend: true });
+    check('admins cannot suspend admins (or themselves)', !!selfManage, selfManage);
+    const { error: noRoleFn } = await alice.client.rpc('admin_set_role', { target: bob.id });
+    check('there is no make-admin function', !!noRoleFn, noRoleFn);
+    const { error: earlyDelete } = await alice.client.rpc('admin_delete_user', { target: carol.id });
+    check('delete needs a suspension first', !!earlyDelete, earlyDelete);
+
+    const { error: susp } = await alice.client.rpc('admin_set_suspended', { target: carol.id, suspend: true, reason: 'test' });
+    check('admin suspends carol', !susp, susp);
+    const { data: carolDm } = await alice.client.rpc('get_or_create_dm', { other_user: carol.id });
+    const { error: carolSend } = await carol.client.from('messages').insert({ conversation_id: carolDm, body: 'can I?' });
+    check('suspended carol cannot send', !!carolSend && /account_suspended/.test(carolSend.message), carolSend);
+    const { error: carolInvite } = await carol.client.rpc('create_invite');
+    check('suspended carol cannot make invites', !!carolInvite, carolInvite);
+    const { data: carolReads, error: readErr } = await carol.client.from('messages').select('id').eq('conversation_id', carolDm);
+    check('suspended carol can still read', !readErr && Array.isArray(carolReads), readErr);
+    const { data: reasonSeen } = await bob.client.from('suspensions').select('reason');
+    check('only admins see suspension reasons', reasonSeen?.length === 0, reasonSeen);
+    const { error: unsusp } = await alice.client.rpc('admin_set_suspended', { target: carol.id, suspend: false });
+    const { error: carolAgain } = await carol.client.from('messages').insert({ conversation_id: carolDm, body: 'back again' });
+    check('lifting the suspension lets carol send again', !unsusp && !carolAgain, unsusp ?? carolAgain);
+
+    const erin = await makeUser('erin');
+    users.push(erin);
+    const { data: erinDm } = await erin.client.rpc('get_or_create_dm', { other_user: alice.id });
+    const { data: erinMsg } = await erin.client.from('messages').insert({ conversation_id: erinDm, body: 'hello' }).select('id').single();
+    await alice.client.rpc('admin_set_suspended', { target: erin.id, suspend: true });
+    const { data: files, error: delErr } = await alice.client.rpc('admin_delete_user', { target: erin.id });
+    check('admin deletes a suspended account', !delErr && Array.isArray(files?.attachments), delErr ?? files);
+    const { data: erinGone } = await admin.auth.admin.getUserById(erin.id);
+    const { data: erinMsgNow } = await alice.client.from('messages').select('body, deleted_at').eq('id', erinMsg?.id ?? '').single();
+    check('their login is gone and messages emptied', !erinGone?.user && erinMsgNow?.body === null && !!erinMsgNow?.deleted_at, erinMsgNow);
+    await admin.from('profiles').update({ role: 'user' }).eq('id', alice.id);
   }
 
   for (const u of users) await u.client.removeAllChannels();

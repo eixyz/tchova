@@ -38,6 +38,12 @@ export function Sidebar() {
         </Link>
       </header>
 
+      {profile?.suspended_at && (
+        <p role="status" className="mx-4 mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/50 dark:text-red-300">
+          Your account is suspended. You can read your chats, but not send messages or start new ones.
+        </p>
+      )}
+
       <div className="px-4 pb-2">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />

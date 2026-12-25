@@ -2,6 +2,10 @@ export type Profile = {
   id: string;
   username: string;
   display_name: string;
+  first_name: string | null;
+  last_name: string | null;
+  role: 'user' | 'admin';
+  suspended_at: string | null;
   avatar_path: string | null;
   created_at: string;
   last_seen_at: string;

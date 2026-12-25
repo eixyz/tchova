@@ -29,7 +29,7 @@ async function user({ key, name }) {
   const email = `${key}@example.com`;
   const { error } = await admin.auth.admin.createUser({
     email, password: PASSWORD, email_confirm: true,
-    user_metadata: { username: key, display_name: name, invite_code: SEED_INVITE },
+    user_metadata: { username: key, first_name: name.split(' ')[0], last_name: name.split(' ').slice(1).join(' '), invite_code: SEED_INVITE },
   });
   if (error && !/already been registered|already exists/i.test(error.message)) throw error;
   const client = createClient(URL_, PUBLIC_KEY, { auth: { persistSession: false } });

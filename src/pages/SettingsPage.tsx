@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowLeft, Camera, Check, LoaderCircle, LogOut, Monitor, Moon, Sun, X } from 'lucide-react';
+import { ArrowLeft, Camera, ShieldCheck, Check, LoaderCircle, LogOut, Monitor, Moon, Sun, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth, useMe } from '../auth/AuthProvider';
 import { resizeImage } from '../lib/storage';
@@ -20,13 +20,15 @@ export function SettingsPage() {
   const toast = useToast();
   const { theme, setTheme } = useTheme();
 
-  const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
+  const [firstName, setFirstName] = useState(profile?.first_name ?? '');
+  const [lastName, setLastName] = useState(profile?.last_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
   // The profile can arrive after this page first renders (opening /settings directly).
   const [filledFor, setFilledFor] = useState(profile?.id);
   if (profile && filledFor !== profile.id) {
     setFilledFor(profile.id);
-    setDisplayName(profile.display_name);
+    setFirstName(profile.first_name ?? '');
+    setLastName(profile.last_name ?? '');
     setUsername(profile.username);
   }
   const [saving, setSaving] = useState(false);
@@ -36,7 +38,11 @@ export function SettingsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const nameStatus = useUsernameStatus(username, profile?.username);
 
-  const dirty = !!profile && (displayName.trim() !== profile.display_name || username !== profile.username);
+  const dirty = !!profile && (
+    firstName.trim() !== (profile.first_name ?? '') ||
+    lastName.trim() !== (profile.last_name ?? '') ||
+    username !== profile.username
+  );
 
   async function saveProfile(e: FormEvent) {
     e.preventDefault();
@@ -44,7 +50,7 @@ export function SettingsPage() {
     setSaving(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ display_name: displayName.trim(), username })
+      .update({ first_name: firstName.trim(), last_name: lastName.trim() || null, username })
       .eq('id', me);
     setSaving(false);
     if (error) return toast(errorMessage(error));
@@ -129,9 +135,15 @@ export function SettingsPage() {
           </div>
 
           <form onSubmit={saveProfile} className="space-y-4">
-            <div>
-              <label className="label" htmlFor="s-name">Name</label>
-              <input id="s-name" className="input" maxLength={50} required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label" htmlFor="s-first">First name</label>
+                <input id="s-first" className="input" maxLength={30} required autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+              </div>
+              <div>
+                <label className="label" htmlFor="s-last">Last name</label>
+                <input id="s-last" className="input" maxLength={30} autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+              </div>
             </div>
             <div>
               <label className="label" htmlFor="s-username">Username</label>
@@ -161,6 +173,15 @@ export function SettingsPage() {
             </button>
           </form>
         </Section>
+
+        {profile?.role === 'admin' && (
+          <Link
+            to="/admin"
+            className="flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 px-5 py-4 text-sm font-medium text-brand-800 hover:bg-brand-100 dark:border-brand-900 dark:bg-brand-950/40 dark:text-brand-200"
+          >
+            <ShieldCheck className="size-5" /> Admin: manage people
+          </Link>
+        )}
 
         <Section title="Invite friends">
           <InvitesSection />

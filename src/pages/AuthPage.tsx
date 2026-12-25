@@ -14,7 +14,8 @@ export function AuthPage() {
   const [invite, setInvite] = useState(inviteFromLink);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +45,13 @@ export function AuthPage() {
           email,
           password,
           options: {
-            data: { username: username.toLowerCase(), display_name: displayName.trim(), invite_code: invite },
+            data: {
+              username: username.toLowerCase(),
+              first_name: firstName.trim(),
+              last_name: lastName.trim(),
+              display_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+              invite_code: invite,
+            },
             emailRedirectTo: window.location.origin,
           },
         });
@@ -104,17 +111,31 @@ export function AuthPage() {
                   {inviteStatus === 'invalid' ? 'This code is wrong, used up or expired.' : `${APP_NAME} is invite-only. Ask a friend who uses it for a code.`}
                 </p>
               </div>
-              <div>
-                <label className="label" htmlFor="display-name">Your name</label>
-                <input
-                  id="display-name"
-                  className="input"
-                  required
-                  maxLength={50}
-                  autoComplete="name"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label" htmlFor="first-name">First name</label>
+                  <input
+                    id="first-name"
+                    className="input"
+                    required
+                    maxLength={30}
+                    autoComplete="given-name"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="last-name">Last name</label>
+                  <input
+                    id="last-name"
+                    className="input"
+                    required
+                    maxLength={30}
+                    autoComplete="family-name"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                  />
+                </div>
               </div>
               <div>
                 <label className="label" htmlFor="username">Username</label>

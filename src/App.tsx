@@ -11,6 +11,7 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ConfirmPage } from './pages/ConfirmPage';
+import { AdminPage } from './pages/AdminPage';
 import { APP_NAME } from './lib/config';
 
 export function App() {
@@ -27,6 +28,7 @@ export function App() {
               <Route index element={<NoChatSelected />} />
               <Route path="c/:conversationId" element={<ChatView />} />
               <Route path="settings" element={<SettingsPage />} />
+              <Route path="admin" element={<AdminPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
