@@ -1,9 +1,10 @@
-import { Fragment, memo, type ReactNode } from 'react';
-import { Check, CheckCheck, Clock, Copy, Pencil, Reply, RotateCw, Trash2, CircleAlert, X } from 'lucide-react';
+import { Fragment, memo, useState, type ReactNode } from 'react';
+import { Ban, Check, CheckCheck, Clock, Copy, Flag, Pencil, Reply, RotateCw, Trash2, CircleAlert, X } from 'lucide-react';
 import { formatTime, messagePreview } from '../lib/format';
 import type { LocalMessage, Message, Profile } from '../lib/types';
 import { Avatar } from './Avatar';
 import { Attachment } from './Attachment';
+import { GameCard } from '../games/GameCard';
 
 const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,:;"')\]!?])/g;
 const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*\s*){1,3}$/u;
@@ -46,13 +47,19 @@ type Props = {
   onDiscard: (id: string) => void;
   onJump: (id: string) => void;
   onCopy: (text: string) => void;
+  onReport: (m: Message) => void;
+  /** From someone I blocked (groups): show a placeholder instead. */
+  hiddenByBlock: boolean;
 };
 
 export const MessageBubble = memo(function MessageBubble(p: Props) {
   const { m, mine } = p;
+  const [revealed, setRevealed] = useState(false);
   const deleted = !!m.deleted_at;
-  const emojiOnly = !deleted && !m.attachment_name && !m.reply_to_id && !!m.body && EMOJI_ONLY.test(m.body.trim());
-  const canAct = !deleted && !m.pending;
+  const hidden = p.hiddenByBlock && !revealed && !deleted;
+  const game = !deleted && !hidden && m.game_id ? m.game_id : null;
+  const emojiOnly = !deleted && !hidden && !game && !m.attachment_name && !m.reply_to_id && !!m.body && EMOJI_ONLY.test(m.body.trim());
+  const canAct = !deleted && !m.pending && !hidden;
 
   return (
     <div
@@ -75,10 +82,12 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
           className={
             emojiOnly
               ? 'text-4xl leading-tight'
+              : game
+              ? `rounded-2xl bg-white p-2.5 shadow-sm ring-1 ring-black/5 dark:bg-zinc-900 dark:ring-white/10 ${mine ? 'rounded-br-md' : 'rounded-bl-md'}`
               : `rounded-2xl px-3 py-1.5 text-[15px] leading-snug shadow-xs ${
                   mine
                     ? 'rounded-br-md bg-brand-700 text-white'
-                    : 'rounded-bl-md bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
+                    : 'rounded-bl-md bg-white text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
                 } ${m.attachment_name && !m.body ? 'p-1' : ''} ${m.pending === 'sending' ? 'opacity-70' : ''}`
           }
         >
@@ -103,6 +112,12 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
             <span className={`flex items-center gap-1.5 italic ${mine ? 'text-white/80' : 'text-zinc-500'}`}>
               <Trash2 className="size-3.5" /> This message was deleted
             </span>
+          ) : hidden ? (
+            <button type="button" onClick={(e) => { e.stopPropagation(); setRevealed(true); }} className="flex items-center gap-1.5 text-left text-zinc-500 italic">
+              <Ban className="size-3.5" /> Message from someone you blocked · <span className="not-italic underline">Show</span>
+            </button>
+          ) : game ? (
+            <GameCard gameId={game} conversationId={m.conversation_id} />
           ) : (
             <>
               {m.attachment_name && <Attachment m={m} mine={mine} />}
@@ -116,7 +131,7 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
 
           <span
             className={`mt-0.5 flex items-center justify-end gap-1 text-[11px] ${
-              emojiOnly ? 'text-zinc-500' : mine ? 'text-white/75' : 'text-zinc-500'
+              emojiOnly || game ? 'text-zinc-500' : mine ? 'text-white/75' : 'text-zinc-500'
             } ${m.attachment_name && !m.body ? 'px-2 pb-0.5' : ''}`}
           >
             {m.edited_at && !deleted && <span>edited</span>}
@@ -149,9 +164,10 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
             } ${p.selected ? 'flex' : 'hidden md:group-hover:flex'}`}
           >
             <ActionButton label="Reply" onClick={() => p.onReply(m)}><Reply className="size-4" /></ActionButton>
-            {m.body && <ActionButton label="Copy" onClick={() => p.onCopy(m.body!)}><Copy className="size-4" /></ActionButton>}
-            {mine && m.body && <ActionButton label="Edit" onClick={() => p.onEdit(m)}><Pencil className="size-4" /></ActionButton>}
+            {m.body && !game && <ActionButton label="Copy" onClick={() => p.onCopy(m.body!)}><Copy className="size-4" /></ActionButton>}
+            {mine && m.body && !game && <ActionButton label="Edit" onClick={() => p.onEdit(m)}><Pencil className="size-4" /></ActionButton>}
             {mine && <ActionButton label="Delete" onClick={() => p.onDelete(m)} danger><Trash2 className="size-4" /></ActionButton>}
+            {!mine && m.sender_id && <ActionButton label="Report" onClick={() => p.onReport(m)} danger><Flag className="size-4" /></ActionButton>}
           </div>
         )}
       </div>

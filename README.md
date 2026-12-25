@@ -27,7 +27,8 @@ Mailpit (where sign-up and password-reset emails land locally).
 | `npm run db:start` / `db:stop` | Start / stop local Supabase (data is kept) |
 | `npm run db:reset` | Wipe the local database and re-apply migrations |
 | `npm run db:seed` | Create demo users and chats |
-| `npm run test:smoke` | ~80 checks of the database rules, realtime, storage, invites and push |
+| `npm run test:smoke` | ~100 checks of the database rules, realtime, storage, invites, admin and push |
+| `npm run test:games` | ~85 checks of games, scores, blocking and reports (set `TEST_URL`, `TEST_PUBLISHABLE`, `TEST_SECRET` to a local stack) |
 
 ## Features
 
@@ -56,7 +57,8 @@ src/chat/ChatProvider  conversation list, live feed, presence, unread counts
 src/chat/useMessages   one chat's messages: paging, sending, edits, deletes
 src/chat/useTyping     typing indicator
 src/components/        UI (ChatView, Sidebar, MessageBubble, Composer, …)
-scripts/               smoke test and demo seed
+scripts/               smoke test, games test and demo seed
+src/games/             in-chat games, scoreboard, computer opponents
 ```
 
 Security lives in the database. Clients can only read conversations they are

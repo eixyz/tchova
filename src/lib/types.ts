@@ -33,6 +33,19 @@ export type Message = {
   created_at: string;
   edited_at: string | null;
   deleted_at: string | null;
+  /** Set on the card message that starts a game. */
+  game_id?: string | null;
+};
+
+/** A row of public.games (see src/games/logic.ts for the board encoding). */
+export type Game = import('../games/logic').GameState & {
+  id: string;
+  conversation_id: string;
+  resigned_by: string | null;
+  moves: number;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 /** A message on this device that the server has not confirmed yet. */

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { MessageSquarePlus, Search, Settings } from 'lucide-react';
+import { Gamepad2, MessageSquarePlus, Search, Settings } from 'lucide-react';
 import { useMe } from '../auth/AuthProvider';
 import { useChat } from '../chat/ChatProvider';
 import { APP_NAME } from '../lib/config';
@@ -8,6 +8,7 @@ import { conversationName, formatListStamp, messagePreview, otherMember } from '
 import type { Conversation } from '../lib/types';
 import { Avatar } from './Avatar';
 import { NewChatDialog } from './NewChatDialog';
+import { Logo } from './Logo';
 
 export function Sidebar() {
   const { id: me, profile } = useMe();
@@ -27,7 +28,10 @@ export function Sidebar() {
   return (
     <aside className="flex h-full flex-col">
       <header className="flex items-center gap-2 px-4 pt-4 pb-2">
-        <h1 className="flex-1 text-xl font-bold tracking-tight">{APP_NAME}</h1>
+        <h1 className="flex flex-1 items-center gap-2 text-xl font-bold tracking-tight"><Logo className="size-7" />{APP_NAME}</h1>
+        <Link to="/games" className="icon-btn" aria-label="Games" title="Games">
+          <Gamepad2 className="size-5" />
+        </Link>
         <button className="icon-btn" onClick={() => setNewChat(true)} aria-label="New chat" title="New chat">
           <MessageSquarePlus className="size-5" />
         </button>

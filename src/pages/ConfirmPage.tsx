@@ -44,7 +44,7 @@ export function ConfirmPage() {
   return (
     <div className="flex min-h-full items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm text-center">
-        <Logo className="mb-4 size-14" />
+        <Logo className="mx-auto mb-4 size-14" />
         <h1 className="text-xl font-bold">{APP_NAME}</h1>
         {error ? (
           <>

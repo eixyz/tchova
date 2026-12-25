@@ -12,6 +12,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ConfirmPage } from './pages/ConfirmPage';
 import { AdminPage } from './pages/AdminPage';
+import { GamesPage } from './pages/GamesPage';
 import { APP_NAME } from './lib/config';
 import { NativeBridge } from './components/NativeBridge';
 import { Logo } from './components/Logo';
@@ -32,6 +33,7 @@ export function App() {
               <Route path="c/:conversationId" element={<ChatView />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="admin" element={<AdminPage />} />
+              <Route path="games" element={<GamesPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

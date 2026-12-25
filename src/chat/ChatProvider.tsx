@@ -7,7 +7,8 @@ import { pushWanted, syncPush } from '../lib/push';
 import { isNative } from '../lib/platform';
 import { registerNativePush } from '../lib/nativePush';
 import { conversationName, displayName, messagePreview } from '../lib/format';
-import type { Conversation, Member, Message } from '../lib/types';
+import type { Conversation, Game, Member, Message } from '../lib/types';
+import { putGame, refreshGames } from '../games/store';
 
 export type MessageEvent =
   | { type: 'new' | 'updated'; message: Message }
@@ -26,6 +27,9 @@ type ChatContextValue = {
   /** Listen for live message events (used by the open chat). */
   subscribe: (l: Listener) => () => void;
   markRead: (conversationId: string) => void;
+  /** People I have blocked. */
+  blocked: Set<string>;
+  setBlocked: (userId: string, block: boolean) => Promise<string | null>;
 };
 
 const ChatContext = createContext<ChatContextValue | null>(null);
@@ -62,6 +66,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [online, setOnline] = useState<Set<string>>(new Set());
+  const [blocked, setBlockedSet] = useState<Set<string>>(new Set());
 
   // Refs so realtime handlers (registered once) always see current values.
   const conversationsRef = useRef(conversations);
@@ -118,6 +123,26 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  // ---------------------------------------------------------------- blocking
+
+  useEffect(() => {
+    supabase.from('blocks').select('blocked_id').then(({ data }) => {
+      if (data) setBlockedSet(new Set(data.map((r) => r.blocked_id as string)));
+    });
+  }, [me]);
+
+  /** Returns an error message, or null when it worked. */
+  const setBlocked = useCallback(async (userId: string, block: boolean) => {
+    const { error } = await supabase.rpc(block ? 'block_user' : 'unblock_user', { target: userId });
+    if (error) return error.message;
+    setBlockedSet((prev) => {
+      const next = new Set(prev);
+      if (block) next.add(userId); else next.delete(userId);
+      return next;
+    });
+    return null;
+  }, []);
 
   // ---------------------------------------------------------------- read state
 
@@ -226,6 +251,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       .on('broadcast', { event: 'message_updated' }, ({ payload }) => onMessage(payload as Message, 'updated'))
       .on('broadcast', { event: 'read' }, ({ payload }) => onRead(payload as Parameters<typeof onRead>[0]))
       .on('broadcast', { event: 'conversation_changed' }, () => scheduleRefresh())
+      .on('broadcast', { event: 'game_updated' }, ({ payload }) => putGame(payload as Game))
       .subscribe((status, err) => {
         if (status !== 'SUBSCRIBED') {
           if (!closing) console.warn(`[realtime] user feed: ${status}`, err?.message ?? '');
@@ -234,7 +260,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         if (import.meta.env.DEV) console.info('[realtime] user feed: SUBSCRIBED');
         // Catch up on anything sent before (or while) we were joining.
         refresh();
-        if (joinedBefore) emit({ type: 'resync' });
+        if (joinedBefore) { emit({ type: 'resync' }); refreshGames(); }
         joinedBefore = true;
       });
 
@@ -277,8 +303,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [totalUnread]);
 
   const value = useMemo<ChatContextValue>(() => ({
-    conversations, loading, online, totalUnread, setActiveId, refresh, subscribe, markRead,
-  }), [conversations, loading, online, totalUnread, setActiveId, refresh, subscribe, markRead]);
+    conversations, loading, online, totalUnread, setActiveId, refresh, subscribe, markRead, blocked, setBlocked,
+  }), [conversations, loading, online, totalUnread, setActiveId, refresh, subscribe, markRead, blocked, setBlocked]);
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 }

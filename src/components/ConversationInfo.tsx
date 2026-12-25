@@ -1,16 +1,27 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Crown, LogOut, Pencil, UserMinus, UserPlus } from 'lucide-react';
+import { Crown, LogOut, MessageCircle, Pencil, UserMinus, UserPlus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { errorMessage } from '../lib/errors';
 import { formatLastSeen, otherMember } from '../lib/format';
-import type { Conversation, Member } from '../lib/types';
+import type { Conversation, Member, Profile } from '../lib/types';
 import { useMe } from '../auth/AuthProvider';
 import { useChat } from '../chat/ChatProvider';
 import { Avatar } from './Avatar';
 import { ConfirmModal, Modal } from './Modal';
 import { UserPicker } from './UserPicker';
 import { useToast } from './Toast';
+import { SafetyButtons } from './SafetyDialogs';
+import { Scoreboard } from '../games/Scoreboard';
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-5">
+      <h4 className="mb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase">{title}</h4>
+      {children}
+    </section>
+  );
+}
 
 export function ConversationInfo({ conv, onClose }: { conv: Conversation; onClose: () => void }) {
   return conv.is_group ? <GroupInfo conv={conv} onClose={onClose} /> : <DirectInfo conv={conv} onClose={onClose} />;
@@ -31,13 +42,15 @@ function DirectInfo({ conv, onClose }: { conv: Conversation; onClose: () => void
           <h3 className="mt-4 text-xl font-semibold">{p.display_name}</h3>
           <p className="text-sm text-zinc-500">@{p.username}</p>
           <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            {online.has(p.id) ? <span className="text-emerald-600 dark:text-emerald-400">Online</span> : formatLastSeen(p.last_seen_at)}
+            {online.has(p.id) ? <span className="text-brand-600 dark:text-brand-400">Online</span> : formatLastSeen(p.last_seen_at)}
           </p>
           <p className="mt-1 text-xs text-zinc-500">Member since {memberSince}</p>
         </div>
       ) : (
         <p className="py-6 text-center text-sm text-zinc-500">This account was deleted.</p>
       )}
+      <Section title="Game scores"><Scoreboard conv={conv} /></Section>
+      {p && <Section title="Safety"><SafetyButtons userId={p.id} name={p.display_name} /></Section>}
     </Modal>
   );
 }
@@ -51,6 +64,7 @@ function GroupInfo({ conv, onClose }: { conv: Conversation; onClose: () => void 
   const [title, setTitle] = useState(conv.title ?? '');
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<null | { kind: 'leave' } | { kind: 'remove'; member: Member }>(null);
+  const [person, setPerson] = useState<Profile | null>(null);
 
   const myRole = conv.members.find((m) => m.user_id === me)?.role;
   const isAdmin = myRole === 'admin';
@@ -137,6 +151,12 @@ function GroupInfo({ conv, onClose }: { conv: Conversation; onClose: () => void 
             const isMe = m.user_id === me;
             return (
               <li key={m.user_id} className="group flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                <button
+                  type="button"
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
+                  disabled={isMe || !p}
+                  onClick={() => p && setPerson(p)}
+                >
                 <Avatar name={p?.display_name ?? '?'} seed={m.user_id} path={p?.avatar_path} size="sm" online={online.has(m.user_id)} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">
@@ -146,6 +166,7 @@ function GroupInfo({ conv, onClose }: { conv: Conversation; onClose: () => void 
                     {p ? `@${p.username}` : ''}
                   </span>
                 </span>
+                </button>
                 {m.role === 'admin' && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">
                     <Crown className="size-3" /> Admin
@@ -176,6 +197,8 @@ function GroupInfo({ conv, onClose }: { conv: Conversation; onClose: () => void 
           })}
         </ul>
 
+        <Section title="Game scores"><Scoreboard conv={conv} /></Section>
+
         <button
           className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
           onClick={() => setConfirm({ kind: 'leave' })}
@@ -184,6 +207,7 @@ function GroupInfo({ conv, onClose }: { conv: Conversation; onClose: () => void 
         </button>
       </Modal>
 
+      {person && <PersonModal p={person} onClose={() => setPerson(null)} onOpenChat={onClose} />}
       {confirm?.kind === 'leave' && (
         <ConfirmModal
           title="Leave group?"
@@ -205,5 +229,35 @@ function GroupInfo({ conv, onClose }: { conv: Conversation; onClose: () => void 
         />
       )}
     </>
+  );
+}
+
+/** A group member: message them, block or report. */
+function PersonModal({ p, onClose, onOpenChat }: { p: Profile; onClose: () => void; onOpenChat: () => void }) {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { online } = useChat();
+  async function message() {
+    const { data, error } = await supabase.rpc('get_or_create_dm', { other_user: p.id });
+    if (error) return toast(errorMessage(error));
+    onClose();
+    onOpenChat();
+    navigate(`/c/${data}`);
+  }
+  return (
+    <Modal title="Profile" onClose={onClose}>
+      <div className="flex flex-col items-center py-2 text-center">
+        <Avatar name={p.display_name} seed={p.id} path={p.avatar_path} size="xl" />
+        <h3 className="mt-3 text-lg font-semibold">{p.display_name}</h3>
+        <p className="text-sm text-zinc-500">@{p.username}</p>
+        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          {online.has(p.id) ? <span className="text-brand-600 dark:text-brand-400">Online</span> : formatLastSeen(p.last_seen_at)}
+        </p>
+      </div>
+      <button className="btn-primary mt-3 w-full" onClick={message}>
+        <MessageCircle className="size-4" /> Message
+      </button>
+      <SafetyButtons userId={p.id} name={p.display_name} />
+    </Modal>
   );
 }

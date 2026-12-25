@@ -6,6 +6,7 @@ import { errorMessage } from '../lib/errors';
 import { useMe } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { useToast } from '../components/Toast';
+import { ReportsSection } from '../components/ReportsSection';
 
 type AdminUser = {
   id: string;
@@ -54,6 +55,8 @@ export function AdminPage() {
       </header>
 
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-6 md:px-6">
+        <ReportsSection onOpenUser={(u) => setQ(u)} />
+
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
           <input

@@ -14,6 +14,8 @@ import { ConversationInfo } from './ConversationInfo';
 import { MessageBubble } from './MessageBubble';
 import { ConfirmModal } from './Modal';
 import { useToast } from './Toast';
+import { ReportDialog } from './SafetyDialogs';
+import { NewGameDialog } from '../games/NewGameDialog';
 
 const GROUP_GAP_MS = 5 * 60 * 1000;
 
@@ -42,7 +44,7 @@ export function ChatView() {
 
 function ChatRoom({ conv }: { conv: Conversation }) {
   const { id: me } = useMe();
-  const { online, setActiveId, markRead } = useChat();
+  const { online, setActiveId, markRead, blocked } = useChat();
   const toast = useToast();
   const { messages, loading, loadingOlder, hasMore, error, loadOlder, send, retry, discard, edit, remove, findMessage } = useMessages(conv.id);
   const { typingIds, notifyTyping, stopTyping } = useTyping(conv.id);
@@ -54,6 +56,8 @@ function ChatRoom({ conv }: { conv: Conversation }) {
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Message | null>(null);
   const [showInfo, setShowInfo] = useState(false);
+  const [reporting, setReporting] = useState<Message | null>(null);
+  const [playing, setPlaying] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [atBottom, setAtBottom] = useState(true);
   const [unseen, setUnseen] = useState(0);
@@ -144,6 +148,7 @@ function ChatRoom({ conv }: { conv: Conversation }) {
   const onReply = useCallback((m: Message) => { setEditing(null); setReplyTo(m); setSelectedId(null); }, []);
   const onEdit = useCallback((m: Message) => { setReplyTo(null); setEditing(m); setSelectedId(null); }, []);
   const onDelete = useCallback((m: Message) => { setToDelete(m); setSelectedId(null); }, []);
+  const onReport = useCallback((m: Message) => { setReporting(m); setSelectedId(null); }, []);
   const onCopy = useCallback((text: string) => {
     navigator.clipboard.writeText(text).then(() => toast('Copied', 'success'), () => toast('Could not copy'));
     setSelectedId(null);
@@ -239,9 +244,9 @@ function ChatRoom({ conv }: { conv: Conversation }) {
         ref={scroller}
         onScroll={onScroll}
         onClick={(e) => { if (e.target === e.currentTarget) setSelectedId(null); }}
-        className="scroll-thin flex flex-1 flex-col-reverse overflow-y-auto overscroll-contain px-3 pt-10 pb-3 md:px-6"
+        className="scroll-thin flex flex-1 flex-col-reverse overflow-y-auto overscroll-contain bg-[#edf3ef] px-3 pt-10 pb-3 md:px-6 dark:bg-zinc-950"
       >
-        <div className="flex flex-col" onClick={(e) => { if (e.target === e.currentTarget) setSelectedId(null); }}>
+        <div className="mx-auto flex w-full max-w-3xl flex-col" onClick={(e) => { if (e.target === e.currentTarget) setSelectedId(null); }}>
           {loading ? (
             <div className="flex justify-center py-10"><LoaderCircle className="size-6 animate-spin text-zinc-400" /></div>
           ) : error ? (
@@ -288,6 +293,8 @@ function ChatRoom({ conv }: { conv: Conversation }) {
                       onDiscard={discard}
                       onJump={jumpTo}
                       onCopy={onCopy}
+                      onReport={onReport}
+                      hiddenByBlock={conv.is_group && !!m.sender_id && blocked.has(m.sender_id)}
                     />
                   </div>
                 );
@@ -295,7 +302,7 @@ function ChatRoom({ conv }: { conv: Conversation }) {
 
               {typingIds.length > 0 && (
                 <div className="mt-2 flex items-center gap-2" aria-live="polite">
-                  <span className="flex gap-1 rounded-2xl rounded-bl-md bg-zinc-100 px-3.5 py-3 dark:bg-zinc-800">
+                  <span className="flex gap-1 rounded-2xl rounded-bl-md bg-white px-3.5 py-3 shadow-xs dark:bg-zinc-800">
                     {[0, 150, 300].map((d) => (
                       <span key={d} className="size-1.5 animate-bounce rounded-full bg-zinc-400" style={{ animationDelay: `${d}ms` }} />
                     ))}
@@ -335,6 +342,10 @@ function ChatRoom({ conv }: { conv: Conversation }) {
         onEditLast={handleEditLast}
         onTyping={notifyTyping}
         onStopTyping={stopTyping}
+        onPlay={() => setPlaying(true)}
+        lockedReason={other && blocked.has(other.user_id)
+          ? `You blocked ${displayName(other.profile)}. Unblock them in their contact info to send messages.`
+          : null}
       />
 
       {dragging && (
@@ -345,6 +356,15 @@ function ChatRoom({ conv }: { conv: Conversation }) {
       )}
 
       {showInfo && <ConversationInfo conv={conv} onClose={() => setShowInfo(false)} />}
+      {playing && <NewGameDialog conv={conv} onClose={() => { setPlaying(false); scrollToBottom(false); }} />}
+      {reporting && (
+        <ReportDialog
+          userId={reporting.sender_id}
+          messageId={reporting.id}
+          name={displayName(membersById.get(reporting.sender_id ?? '')?.profile)}
+          onClose={() => setReporting(null)}
+        />
+      )}
       {toDelete && (
         <ConfirmModal
           title="Delete message?"
@@ -372,7 +392,7 @@ function DaySeparator({ label }: { label: string }) {
 function ChatStart({ conv, name, empty }: { conv: Conversation; name: string; empty: boolean }) {
   return (
     <div className="flex flex-col items-center py-8 text-center">
-      <span className="mb-3 flex size-12 items-center justify-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
+      <span className="mb-3 flex size-12 items-center justify-center rounded-full bg-white text-brand-700 shadow-xs dark:bg-brand-950 dark:text-brand-300">
         <MessageCircle className="size-6" />
       </span>
       <p className="text-sm font-medium">

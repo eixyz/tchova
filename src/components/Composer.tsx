@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, FileText, Paperclip, Pencil, Reply, SendHorizontal, X } from 'lucide-react';
+import { Check, FileText, Gamepad2, Paperclip, Pencil, Reply, SendHorizontal, X } from 'lucide-react';
 import { MAX_ATTACHMENT_BYTES, MAX_MESSAGE_LENGTH } from '../lib/config';
 import { formatBytes, isImage, messagePreview } from '../lib/format';
 import type { Message } from '../lib/types';
@@ -21,6 +21,9 @@ type Props = {
   onEditLast: () => void;
   onTyping: () => void;
   onStopTyping: () => void;
+  onPlay: () => void;
+  /** Sending is not possible (blocked): show this instead of the box. */
+  lockedReason?: string | null;
 };
 
 export function Composer(p: Props) {
@@ -74,6 +77,14 @@ export function Composer(p: Props) {
     p.onStopTyping();
   }
 
+  if (p.lockedReason) {
+    return (
+      <div className="border-t border-zinc-200 bg-zinc-50 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
+        {p.lockedReason}
+      </div>
+    );
+  }
+
   return (
     <div className="border-t border-zinc-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] dark:border-zinc-800 dark:bg-zinc-950">
       {(p.replyTo || p.editing) && (
@@ -117,6 +128,9 @@ export function Composer(p: Props) {
           <>
             <button className="icon-btn mb-0.5" onClick={() => fileInput.current?.click()} aria-label="Attach a file" title="Attach a file">
               <Paperclip className="size-5" />
+            </button>
+            <button className="icon-btn mb-0.5 -ml-1.5" onClick={p.onPlay} aria-label="Play a game" title="Play a game">
+              <Gamepad2 className="size-5" />
             </button>
             <input
               ref={fileInput}

@@ -1,7 +1,7 @@
 # Tchova – Google Play listing
 
 Everything to copy into Play Console. Images in this folder:
-`icon-512.png`, `feature-graphic.png` (1024 × 500) and 7 phone screenshots in `en/`
+`icon-512.png`, `feature-graphic.png` (1024 × 500) and 8 phone screenshots in `en/`
 (1080 × 2124, in display order). The screenshots use made-up people and chats from a
 local test database, not real users.
 
@@ -9,10 +9,9 @@ App bundle: `android/app/build/outputs/bundle/release/app-release.aab`
 (versionCode 1, versionName 1.0, signed with the upload key in `~/tchova-keys`,
 push notifications included). Package name: `com.eloviada.tchova`.
 
-> **Before submitting:** Play's user-generated content policy expects chat apps to let
-> people **block** someone and **report** messages or people from inside the app.
-> Tchova does not have that yet (admins can suspend and delete accounts, but users
-> cannot report). Add block + report first, or the review may be rejected.
+Safety features for Play's user-generated content policy: people can **block** anyone
+(profile → Block) and **report** a message (tap it → flag) or a person (profile →
+Report). Reports land on the admin page, where admins can suspend or delete accounts.
 
 ---
 
@@ -36,7 +35,7 @@ push notifications included). Package name: `com.eloviada.tchova`.
 **App name** (max 30): `Tchova – Chat with friends`
 
 **Short description** (max 80):
-`Private, invite-only chat for you and your friends. Groups, photos and files.`
+`Private, invite-only chat with friends. Groups, photos and games to play together.`
 
 **Full description** (max 4000):
 
@@ -54,6 +53,13 @@ Tchova is a small, private chat app for you and your friends. Nobody can join wi
 • Send photos, documents and other files up to 10 MB
 • Photos open right in the chat
 
+🎮 GAMES IN YOUR CHATS
+• Tic-tac-toe, Four in a row, Dots and boxes and Word guess
+• Play right inside a chat, one move at a time, even hours apart
+• Get a notification when it's your turn
+• Every chat has a scoreboard: see who has the most points
+• Practise against the computer on easy, medium or hard
+
 🔔 NOTIFICATIONS
 • Get notified about new messages, even when the app is closed
 • Turn notifications off at any time in Settings
@@ -67,8 +73,9 @@ Tchova is a small, private chat app for you and your friends. Nobody can join wi
 • Light and dark mode
 • Profile with your name, @username and photo
 
-🛡️ PRIVATE BY DESIGN
+🛡️ PRIVATE AND SAFE
 • No ads, no tracking and no selling of data
+• Block anyone, and report messages or people to the Tchova team
 • Delete your account and your data at any time in Settings
 
 Tchova is made by Eloviada in Mozambique. For people aged 16 and over.
@@ -84,7 +91,7 @@ Portuguese too (Play Console → Store listing → Manage translations).
 **App name** (max 30): `Tchova – Conversa com amigos`
 
 **Short description** (max 80):
-`Conversa privada só por convite, para ti e os teus amigos. Grupos e fotos.`
+`Conversa privada só por convite, com amigos. Grupos, fotos e jogos juntos.`
 
 **Full description**:
 
@@ -103,12 +110,19 @@ O Tchova é uma pequena app de conversa privada para ti e os teus amigos. Só en
 🔔 NOTIFICAÇÕES
 • Recebe notificações de novas mensagens, mesmo com a app fechada
 
+🎮 JOGOS NAS CONVERSAS
+• Jogo do galo, Quatro em linha, Pontos e quadrados e Adivinha a palavra
+• Joga dentro da conversa, uma jogada de cada vez
+• Cada conversa tem uma tabela de pontos: vê quem está a ganhar
+• Treina contra o computador
+
 ✉️ SÓ POR CONVITE
 • Cria códigos e links de convite para os teus amigos
 • Cada código serve até 5 pessoas durante 30 dias
 
 🛡️ PRIVADO
 • Sem publicidade, sem rastreamento e sem venda de dados
+• Bloqueia quem quiseres e denuncia mensagens ou pessoas
 • Apaga a tua conta e os teus dados a qualquer momento nas Definições
 
 A app está em inglês. Feito pela Eloviada em Moçambique. Para maiores de 16 anos.
@@ -147,7 +161,8 @@ Tchova needs an account and sign-up needs an invite, so reviewers need a ready a
 | Photos and videos → Photos (profile photo, photos sent in chats) | Yes | Yes | App functionality |
 | Files and docs (files sent in chats) | Yes | Yes | App functionality |
 | Messages → Other in-app messages | Yes | No | App functionality |
-| App activity → Other actions (online status, last seen, read receipts) | Yes | No | App functionality |
+| App activity → Other actions (online status, last seen, read receipts, game moves and scores) | Yes | No | App functionality |
+| App activity → Other user-generated content (reports you send, people you block) | Yes | Yes | App functionality (safety) |
 | Device or other IDs (push token) | Yes | Yes | App functionality (notifications) |
 
 Not collected: location, contacts, financial info, health, audio, browsing history.
@@ -155,7 +170,7 @@ No analytics, no ads SDK.
 
 ## Content rating (IARC questionnaire)
 
-- Category: **Social / communication**.
+- Category: **Social / communication** (the games are simple board games, no gambling).
 - Violence, sexual content, profanity, drugs, gambling: **No** (the app itself has none).
 - **Users can interact / exchange messages: Yes.** **Users can share content
   (photos, files): Yes.** Shares location: No. Digital purchases: No.
@@ -168,8 +183,9 @@ No analytics, no ads SDK.
   privacy notice says so.
 - Ads: **No ads**.
 - News, government, financial, health app: **No**.
-- User-generated content: chats are private between invited members; admins can
-  suspend and delete accounts (admin page). Report and block still to be added (see top).
+- User-generated content: chats are private between invited members. Users can block
+  people and report messages or people in the app; admins review reports on the admin
+  page and can suspend or delete accounts.
 
 ## Before each update
 

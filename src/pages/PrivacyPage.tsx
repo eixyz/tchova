@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { APP_NAME } from '../lib/config';
 
 const CONTACT = 'info@eloviada.com';
-const UPDATED = '24 December 2026';
+const UPDATED = '26 December 2026';
 
 export function PrivacyPage() {
   const navigate = useNavigate();
@@ -37,6 +37,8 @@ export function PrivacyPage() {
             <li><b>Account:</b> your email, name, @username, profile photo (if you add one) and your password, stored only as a secure hash.</li>
             <li><b>Invites:</b> the invite code you signed up with and the codes you create, so we know how people joined.</li>
             <li><b>Chats:</b> the messages and files you send, who is in each chat, when you last read it, and your online status and “last seen” time.</li>
+            <li><b>Games:</b> the games you play in chats (moves, results and points), so everyone in the chat can see the board and the scoreboard. Games against the computer stay on your device.</li>
+            <li><b>Safety:</b> the people you block, and reports you send. A report keeps a copy of the reported message’s text so the Tchova admins can review it.</li>
             <li><b>Notifications:</b> if you turn them on, a technical address for your browser or phone that lets us send notifications to it.</li>
             <li><b>Technical logs:</b> our providers keep short-lived server logs (such as IP addresses and errors) to keep the service secure and working.</li>
           </ul>
@@ -52,6 +54,10 @@ export function PrivacyPage() {
             by name or @username and see your name, username, photo and online status. We do not read your
             chats, but as the operator we could technically access the database, so do not send anything you
             would not want stored on a server.
+          </p>
+          <p>
+            If you report a message or a person, the Tchova admins see the report, your name and, for a message,
+            what it said. The person you report is not told who reported them, and nobody is told when you block them.
           </p>
         </Part>
 
@@ -73,7 +79,7 @@ export function PrivacyPage() {
           <p>
             We keep your data while you have an account. A deleted message loses its text and file straight
             away. You can delete your account at any time in Settings → Account → Delete account: your
-            profile, photo, invites, notification addresses and the files you sent are removed, and your
+            profile, photo, invites, blocks, game scores, notification addresses and the files you sent are removed, and your
             messages show as “This message was deleted”.
           </p>
         </Part>

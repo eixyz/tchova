@@ -12,6 +12,7 @@ import { InvitesSection } from '../components/InvitesSection';
 import { InstallSection, NotificationsSection } from '../components/DeviceSections';
 import { forgetThisDevice } from '../lib/push';
 import { DeleteAccount } from '../components/DeleteAccount';
+import { BlockedSection } from '../components/BlockedSection';
 import { useUsernameStatus } from './AuthPage';
 
 export function SettingsPage() {
@@ -217,6 +218,10 @@ export function SettingsPage() {
         </Section>
 
         <InstallSection wrap={(body) => <Section title="Install the app">{body}</Section>} />
+
+        <Section title="Blocked people">
+          <BlockedSection />
+        </Section>
 
         <Section title="Account">
           <form onSubmit={changePassword} className="flex flex-col gap-2 sm:flex-row sm:items-end">
