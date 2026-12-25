@@ -7,6 +7,7 @@ import { useMe } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { useToast } from '../components/Toast';
 import { ReportsSection } from '../components/ReportsSection';
+import { JoinRequestsSection } from '../components/JoinRequestsSection';
 
 type AdminUser = {
   id: string;
@@ -55,6 +56,7 @@ export function AdminPage() {
       </header>
 
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-6 md:px-6">
+        <JoinRequestsSection />
         <ReportsSection onOpenUser={(u) => setQ(u)} />
 
         <div className="relative">

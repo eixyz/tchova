@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router';
 import { LoaderCircle } from 'lucide-react';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { ChatProvider } from './chat/ChatProvider';
@@ -13,6 +13,7 @@ import { PrivacyPage } from './pages/PrivacyPage';
 import { ConfirmPage } from './pages/ConfirmPage';
 import { AdminPage } from './pages/AdminPage';
 import { GamesPage } from './pages/GamesPage';
+import { PendingPage } from './pages/PendingPage';
 import { APP_NAME } from './lib/config';
 import { NativeBridge } from './components/NativeBridge';
 import { Logo } from './components/Logo';
@@ -25,6 +26,7 @@ export function App() {
           <NativeBridge />
           <Routes>
             <Route path="/login" element={<SignedOutOnly><AuthPage /></SignedOutOnly>} />
+            <Route path="/join/:code" element={<JoinRedirect />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/auth/confirm" element={<ConfirmPage />} />
@@ -43,6 +45,12 @@ export function App() {
   );
 }
 
+/** Personal invite links look like /join/EMIL-7K2Q9A. */
+function JoinRedirect() {
+  const { code = '' } = useParams();
+  return <Navigate to={`/login?invite=${encodeURIComponent(code)}`} replace />;
+}
+
 function Splash() {
   return (
     <div className="flex h-full items-center justify-center">
@@ -52,10 +60,11 @@ function Splash() {
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { session, loading, recovering } = useAuth();
+  const { session, profile, loading, recovering } = useAuth();
   if (loading) return <Splash />;
   if (recovering) return <Navigate to="/reset-password" replace />;
   if (!session) return <Navigate to="/login" replace />;
+  if (profile?.pending_since) return <PendingPage />;
   return children;
 }
 

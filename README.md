@@ -27,14 +27,17 @@ Mailpit (where sign-up and password-reset emails land locally).
 | `npm run db:start` / `db:stop` | Start / stop local Supabase (data is kept) |
 | `npm run db:reset` | Wipe the local database and re-apply migrations |
 | `npm run db:seed` | Create demo users and chats |
+| `npm run test:join` | personal invite links, requests to join and approval (local stack) |
 | `npm run test:smoke` | ~100 checks of the database rules, realtime, storage, invites, admin and push |
 | `npm run test:games` | ~85 checks of games, scores, blocking and reports (set `TEST_URL`, `TEST_PUBLISHABLE`, `TEST_SECRET` to a local stack) |
 
 ## Features
 
-- Invite-only sign-up: each person can make up to 5 codes (5 uses, 30 days),
-  shared as a link (`/login?invite=CODE`); the database refuses sign-ups
-  without a valid code
+- Friends-only sign-up: everyone has a personal invite link (`/join/CODE`,
+  10 sign-ups a day, can be turned off or replaced) and can also make one-off
+  codes (5 uses, 30 days). Signing up without a code is allowed but the
+  account stays pending (sees nobody, can't chat) until an admin approves it
+  on the Admin page; a pending person can also enter a code later
 - Sign up with name, @username (checked live) and email; sign in; reset password
 - Direct messages and groups (create, rename, add/remove people, admins, leave)
 - Real-time messages, typing indicator, online status, "last seen"
@@ -63,8 +66,9 @@ src/games/             in-chat games, scoreboard, computer opponents
 
 Security lives in the database. Clients can only read conversations they are
 members of, send messages as themselves, and edit their own profile.
-Sign-up needs an invite: a `before insert` trigger on `auth.users` uses up
-one code or refuses the account. Everything else (starting chats, membership, edits, deletes, read receipts)
+Sign-up: a `before insert` trigger on `auth.users` uses up a code or link
+(a wrong code refuses the account); with no code the account is created as
+pending, and RLS hides everyone from it until an admin approves. Everything else (starting chats, membership, edits, deletes, read receipts)
 goes through `security definer` functions that check the rules. Attachments
 sit in a private bucket that only members of that conversation can read.
 
@@ -124,8 +128,8 @@ live in `~/tchova-keys/worker-secrets.txt`, outside the repo.
 7. Open the site, sign up with your code, make invites in Settings and send
    the links to friends.
 
-Notes: every new account needs an invite, including users added by hand in
-the Supabase dashboard (put `{"invite_code": "..."}` in their user metadata).
+Notes: users added by hand in the Supabase dashboard without
+`{"invite_code": "..."}` in their metadata start as pending requests.
 Free Supabase projects pause after a week without any activity; a chat in use
 keeps it awake.
 

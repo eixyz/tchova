@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { APP_NAME } from '../lib/config';
 
 const CONTACT = 'info@eloviada.com';
-const UPDATED = '26 December 2026';
+const UPDATED = '27 December 2026';
 
 export function PrivacyPage() {
   const navigate = useNavigate();
@@ -26,7 +26,7 @@ export function PrivacyPage() {
 
         <Part title="Who runs Tchova">
           <p>
-            {APP_NAME} is a small, invite-only chat app made by Eloviada, a brand of Servimoz Daki, SU, LDA,
+            {APP_NAME} is a small chat app for friends made by Eloviada, a brand of Servimoz Daki, SU, LDA,
             a company registered in Mozambique (NUEL 105077035, registered office in Chipungumbira,
             Mossurize district, Manica). Questions about your data: <Mail />.
           </p>
@@ -35,7 +35,7 @@ export function PrivacyPage() {
         <Part title="What we store">
           <ul className="list-disc space-y-1 pl-5">
             <li><b>Account:</b> your email, name, @username, profile photo (if you add one) and your password, stored only as a secure hash.</li>
-            <li><b>Invites:</b> the invite code you signed up with and the codes you create, so we know how people joined.</li>
+            <li><b>Invites and requests:</b> the invite code or link you signed up with, who invited you, and your own invite link and codes, so we know how people joined. If you sign up without a code, the Tchova admins see your name, @username and email to decide whether to approve your account; if they decline, the account is deleted.</li>
             <li><b>Chats:</b> the messages and files you send, who is in each chat, when you last read it, and your online status and “last seen” time.</li>
             <li><b>Games:</b> the games you play in chats (moves, results and points), so everyone in the chat can see the board and the scoreboard. Games against the computer stay on your device.</li>
             <li><b>Safety:</b> the people you block, and reports you send. A report keeps a copy of the reported message’s text so the Tchova admins can review it.</li>

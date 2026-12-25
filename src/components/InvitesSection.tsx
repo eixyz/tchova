@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, LoaderCircle, Plus, Share2, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Copy, LoaderCircle, Plus, RefreshCw, Share2, Trash2 } from 'lucide-react';
+import { Switch } from './Switch';
 import { supabase } from '../lib/supabase';
 import { errorMessage } from '../lib/errors';
 import { APP_NAME } from '../lib/config';
@@ -8,8 +9,89 @@ import { useToast } from './Toast';
 
 type Invite = { code: string; max_uses: number; uses: number; expires_at: string };
 
+type PersonalLink = { code: string; enabled: boolean; uses: number };
+
 function inviteLink(code: string) {
   return `${SITE_URL}/login?invite=${encodeURIComponent(code)}`;
+}
+const personalUrl = (code: string) => `${SITE_URL}/join/${encodeURIComponent(code)}`;
+
+async function shareOrCopy(url: string, text: string, onCopied: () => void, onFail: () => void) {
+  if (navigator.share) {
+    try { await navigator.share({ title: APP_NAME, text, url }); return; }
+    catch (e) { if ((e as Error).name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); onCopied(); } catch { onFail(); }
+}
+
+/** Your permanent link: friends who open it can join straight away. */
+function PersonalLinkCard() {
+  const toast = useToast();
+  const [link, setLink] = useState<PersonalLink | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  useEffect(() => {
+    supabase.rpc('my_invite_link').then(({ data, error }) => {
+      if (error) toast(errorMessage(error)); else setLink(data as PersonalLink);
+    });
+  }, [toast]);
+
+  async function call(fn: 'reset_invite_link' | 'set_invite_link_enabled', args?: Record<string, unknown>) {
+    setBusy(true);
+    const { data, error } = await supabase.rpc(fn, args);
+    setBusy(false);
+    if (error) return toast(errorMessage(error));
+    setLink(data as PersonalLink);
+  }
+
+  async function copy() {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(personalUrl(link.code));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { toast('Could not copy. Select the link and copy it yourself.'); }
+  }
+
+  if (!link) return <LoaderCircle className="mb-4 size-5 animate-spin text-zinc-400" aria-label="Loading" />;
+  const url = personalUrl(link.code);
+  return (
+    <div className="mb-5 rounded-2xl border border-brand-200 bg-brand-50/60 p-4 dark:border-brand-900 dark:bg-brand-950/40">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <span className="text-sm font-semibold">Your invite link</span>
+        <Switch checked={link.enabled} onChange={() => call('set_invite_link_enabled', { on_off: !link.enabled })} label="Invite link on" />
+      </div>
+      <p className={`mb-3 font-mono text-sm break-all select-all ${link.enabled ? '' : 'text-zinc-400 line-through'}`}>{url}</p>
+      {link.enabled ? (
+        <div className="flex flex-wrap gap-2">
+          <button className="btn-primary" onClick={() => shareOrCopy(url, `Join me on ${APP_NAME}!`, () => { setCopied(true); setTimeout(() => setCopied(false), 2000); }, () => toast('Could not share. Copy the link instead.'))}>
+            <Share2 className="size-4" /> Share
+          </button>
+          <button className="btn-secondary" onClick={copy}>
+            {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />} {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      ) : (
+        <p className="text-sm text-zinc-500">Your link is off. Nobody can join with it until you turn it back on.</p>
+      )}
+      <p className="mt-3 text-xs text-zinc-500">
+        Works for anyone you send it to, up to 10 people a day. {link.uses > 0 && `${link.uses} ${link.uses === 1 ? 'person has' : 'people have'} joined with it. `}
+        {confirmReset ? (
+          <span className="inline-flex items-center gap-2">
+            Old link stops working.
+            <button className="font-semibold text-red-600 hover:underline" disabled={busy} onClick={() => { setConfirmReset(false); call('reset_invite_link'); }}>Make new link</button>
+            <button className="hover:underline" onClick={() => setConfirmReset(false)}>Cancel</button>
+          </span>
+        ) : (
+          <button className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline dark:text-brand-300" onClick={() => setConfirmReset(true)}>
+            <RefreshCw className="size-3" /> New link
+          </button>
+        )}
+      </p>
+    </div>
+  );
 }
 
 /** Codes made by the signed-in user. Each works 5 times within 30 days. */
@@ -18,6 +100,7 @@ export function InvitesSection() {
   const [invites, setInvites] = useState<Invite[] | null>(null);
   const [creating, setCreating] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [showCodes, setShowCodes] = useState(false);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -68,8 +151,16 @@ export function InvitesSection() {
   return (
     <div>
       <p className="mb-4 text-sm text-zinc-500">
-        {APP_NAME} is invite-only. Send a friend a link; each code works for 5 people within 30 days.
+        Friends with your link join straight away. Anyone else can sign up too, but waits until an admin approves them.
       </p>
+
+      <PersonalLinkCard />
+
+      <button className="mb-3 flex items-center gap-1 text-sm font-semibold text-zinc-600 dark:text-zinc-300" onClick={() => setShowCodes((v) => !v)} aria-expanded={showCodes}>
+        <ChevronDown className={`size-4 transition ${showCodes ? 'rotate-180' : ''}`} /> One-off codes {invites?.length ? `(${invites.length})` : ''}
+      </button>
+      {showCodes && (<>
+      <p className="mb-3 text-xs text-zinc-500">For one group of friends: each code works for 5 people within 30 days.</p>
 
       {invites === null ? (
         <LoaderCircle className="size-5 animate-spin text-zinc-400" aria-label="Loading" />
@@ -100,6 +191,7 @@ export function InvitesSection() {
       <button className="btn-secondary" onClick={create} disabled={creating || (invites?.length ?? 0) >= 5}>
         {creating ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />} New invite code
       </button>
+      </>)}
     </div>
   );
 }

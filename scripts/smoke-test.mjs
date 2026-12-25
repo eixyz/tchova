@@ -249,7 +249,10 @@ try {
   {
     const anon = createClient(URL_, PUBLIC_KEY, { auth: { persistSession: false } });
     const noCode = await anon.auth.signUp({ email: `nocode.${run}@example.com`, password: PASSWORD, options: { data: { username: `nocode_${run}` } } });
-    check('sign-up without an invite is refused', !!noCode.error && !noCode.data?.user, noCode.error?.message);
+    // No code is allowed now, but the account waits for an admin (see join-test.mjs).
+    const { data: noCodeProfile } = await admin.from('profiles').select('pending_since').eq('username', `nocode_${run}`).maybeSingle();
+    check('sign-up without an invite becomes a pending request', !noCode.error && !!noCodeProfile?.pending_since, noCode.error?.message);
+    if (noCode.data?.user) await admin.auth.admin.deleteUser(noCode.data.user.id);
     const badCode = await anon.auth.signUp({ email: `badcode.${run}@example.com`, password: PASSWORD, options: { data: { username: `badcode_${run}`, invite_code: 'NOT-A-CODE' } } });
     check('sign-up with a wrong invite is refused', !!badCode.error && !badCode.data?.user, badCode.error?.message);
     const { data: validAnon } = await anon.rpc('invite_valid', { code: INVITE.toLowerCase() });

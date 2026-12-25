@@ -35,12 +35,12 @@ Report). Reports land on the admin page, where admins can suspend or delete acco
 **App name** (max 30): `Tchova – Chat with friends`
 
 **Short description** (max 80):
-`Private, invite-only chat with friends. Groups, photos and games to play together.`
+`Private chat with friends. Groups, photos and games to play together.`
 
 **Full description** (max 4000):
 
 ```
-Tchova is a small, private chat app for you and your friends. Nobody can join without an invite from someone already inside, so your chats stay among people you know.
+Tchova is a small, private chat app for you and your friends. Friends join with your personal invite link; anyone else waits until an admin approves them, so your chats stay among people you know.
 
 💬 CHATS AND GROUPS
 • Real-time messages with the people you invite
@@ -64,9 +64,10 @@ Tchova is a small, private chat app for you and your friends. Nobody can join wi
 • Get notified about new messages, even when the app is closed
 • Turn notifications off at any time in Settings
 
-✉️ INVITE-ONLY
-• Create invite codes and links for your friends
-• Each code works for up to 5 people within 30 days
+✉️ FRIENDS ONLY
+• Share your personal invite link: friends who open it join straight away
+• No link? Sign up anyway and an admin approves your account
+• Turn your link off or make a new one at any time
 • Group admins add and remove members
 
 🌙 YOUR WAY
@@ -132,7 +133,7 @@ A app está em inglês. Feito pela Eloviada em Moçambique. Para maiores de 16 a
 
 ## App access (App content → App access)
 
-Tchova needs an account and sign-up needs an invite, so reviewers need a ready account:
+Tchova needs an account, and new accounts need an invite or an admin's approval, so reviewers need a ready account:
 
 - Choose **"All or some functionality is restricted"**.
 - In Tchova (Settings → Invite friends) create an invite code, sign up on

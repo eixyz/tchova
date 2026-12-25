@@ -24,6 +24,7 @@ export function AuthPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const nameStatus = useUsernameStatus(mode === 'signup' ? username : '');
   const inviteStatus = useInviteStatus(mode === 'signup' ? invite : '');
+  const inviter = useInviterName(mode === 'signup' && inviteStatus === 'valid' ? invite : '');
 
   function switchTo(m: Mode) {
     setMode(m);
@@ -41,7 +42,7 @@ export function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       } else if (mode === 'signup') {
-        if (inviteStatus === 'invalid') throw new Error('That invite code does not work. Ask a friend for a new one.');
+        if (inviteStatus === 'invalid') throw new Error('That invite code does not work. Fix it, or leave it empty to send a request instead.');
         if (nameStatus !== 'available') throw new Error('Choose an available username first.');
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -52,13 +53,17 @@ export function AuthPage() {
               first_name: firstName.trim(),
               last_name: lastName.trim(),
               display_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
-              invite_code: invite,
+              ...(invite ? { invite_code: invite } : {}),
             },
             emailRedirectTo: SITE_URL,
           },
         });
         if (error) throw error;
-        if (!data.session) setNotice('Almost there: check your email and click the link to confirm your account.');
+        if (!data.session) {
+          setNotice(invite
+            ? 'Almost there: check your email and click the link to confirm your account.'
+            : 'Almost there: check your email and click the link to confirm your account. Then an admin approves your request, usually within a day.');
+        }
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${SITE_URL}/reset-password`,
@@ -88,12 +93,16 @@ export function AuthPage() {
           {mode === 'signup' && (
             <>
               <div>
-                <label className="label" htmlFor="invite">Invite code</label>
+                {inviter && (
+                  <p className="mb-3 rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900 dark:bg-brand-950 dark:text-brand-100">
+                    <b>{inviter}</b> invited you to {APP_NAME} 🎉
+                  </p>
+                )}
+                <label className="label" htmlFor="invite">Invite code <span className="font-normal text-zinc-500">(optional)</span></label>
                 <div className="relative">
                   <input
                     id="invite"
                     className="input pr-9 font-mono tracking-wider uppercase"
-                    required
                     autoComplete="off"
                     autoCapitalize="characters"
                     spellCheck={false}
@@ -108,7 +117,11 @@ export function AuthPage() {
                   </span>
                 </div>
                 <p className={`mt-1 text-xs ${inviteStatus === 'invalid' ? 'text-red-600' : 'text-zinc-500'}`}>
-                  {inviteStatus === 'invalid' ? 'This code is wrong, used up or expired.' : `${APP_NAME} is invite-only. Ask a friend who uses it for a code.`}
+                  {inviteStatus === 'invalid'
+                    ? 'This code is wrong, used up or paused. Fix it, or clear it to send a request.'
+                    : inviteStatus === 'valid'
+                      ? 'You can start chatting right after confirming your email.'
+                      : `With a friend's code you're in straight away. Without one, an admin approves your account first.`}
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -234,6 +247,18 @@ export function AuthPage() {
 }
 
 type InviteStatus = 'idle' | 'checking' | 'valid' | 'invalid';
+
+/** "Emil invited you": the name behind a personal invite link. */
+function useInviterName(code: string): string | null {
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!code) return setName(null);
+    let cancelled = false;
+    supabase.rpc('invite_link_owner_name', { code }).then(({ data }) => { if (!cancelled) setName((data as string | null) ?? null); });
+    return () => { cancelled = true; };
+  }, [code]);
+  return name;
+}
 
 function useInviteStatus(code: string): InviteStatus {
   const [status, setStatus] = useState<InviteStatus>('idle');

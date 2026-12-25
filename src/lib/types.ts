@@ -6,6 +6,8 @@ export type Profile = {
   last_name: string | null;
   role: 'user' | 'admin';
   suspended_at: string | null;
+  pending_since: string | null;
+  invited_by: string | null;
   avatar_path: string | null;
   created_at: string;
   last_seen_at: string;
