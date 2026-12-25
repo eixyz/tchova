@@ -10,6 +10,7 @@ import { AuthPage } from './pages/AuthPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PrivacyPage } from './pages/PrivacyPage';
+import { ConfirmPage } from './pages/ConfirmPage';
 import { APP_NAME } from './lib/config';
 
 export function App() {
@@ -21,6 +22,7 @@ export function App() {
             <Route path="/login" element={<SignedOutOnly><AuthPage /></SignedOutOnly>} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/auth/confirm" element={<ConfirmPage />} />
             <Route element={<RequireAuth><ChatProvider><AppLayout /></ChatProvider></RequireAuth>}>
               <Route index element={<NoChatSelected />} />
               <Route path="c/:conversationId" element={<ChatView />} />
