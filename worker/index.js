@@ -2,6 +2,7 @@
 // Only /api/* reaches this code (run_worker_first in wrangler.jsonc); every
 // other path is served from static assets directly.
 import { sendAll } from './push.js';
+import { sendFcm } from './fcm.js';
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -23,8 +24,9 @@ async function handlePush(request, env, ctx) {
   let data;
   try { data = await request.json(); } catch { return json(400, { error: 'bad_json' }); }
   const subs = Array.isArray(data?.subscriptions) ? data.subscriptions.slice(0, 200) : [];
+  const tokens = Array.isArray(data?.fcm_tokens) ? data.fcm_tokens.filter((t) => typeof t === 'string').slice(0, 200) : [];
   const n = data?.notification;
-  if (!subs.length || typeof n?.title !== 'string') return json(400, { error: 'bad_request' });
+  if ((!subs.length && !tokens.length) || typeof n?.title !== 'string') return json(400, { error: 'bad_request' });
   const notification = {
     title: n.title.slice(0, 120),
     body: typeof n.body === 'string' ? n.body.slice(0, 200) : '',
@@ -33,17 +35,28 @@ async function handlePush(request, env, ctx) {
     tag: typeof n.tag === 'string' ? n.tag.slice(0, 64) : undefined,
   };
 
-  const result = await sendAll(env, subs, notification, { allowHttp: env.DEV_ALLOW_HTTP_PUSH === '1' });
+  const web = subs.length
+    ? await sendAll(env, subs, notification, { allowHttp: env.DEV_ALLOW_HTTP_PUSH === '1' })
+    : { sent: 0, gone: [], failed: 0 };
+  // The Android app: only once the Firebase service account is set.
+  const fcm = tokens.length && env.FCM_SERVICE_ACCOUNT
+    ? await sendFcm(env, tokens, notification).catch((e) => {
+        console.warn('fcm', e.message);
+        return { sent: 0, gone: [], failed: tokens.length };
+      })
+    : { sent: 0, gone: [], failed: 0, skipped: tokens.length };
 
-  // Forget browsers that unsubscribed or were reset.
-  if (result.gone.length && env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY) {
-    ctx.waitUntil(fetch(`${env.SUPABASE_URL}/rest/v1/rpc/push_gone`, {
-      method: 'POST',
-      headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ secret: env.PUSH_SECRET, endpoints: result.gone }),
-    }).then((r) => { if (!r.ok) console.warn('push_gone failed', r.status); }));
+  // Forget browsers and phones that unsubscribed or were reset.
+  const forget = (fn, body) => ctx.waitUntil(fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ secret: env.PUSH_SECRET, ...body }),
+  }).then((r) => { if (!r.ok) console.warn(`${fn} failed`, r.status); }));
+  if (env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY) {
+    if (web.gone.length) forget('push_gone', { endpoints: web.gone });
+    if (fcm.gone.length) forget('native_push_gone', { tokens: fcm.gone });
   }
-  return json(200, result);
+  return json(200, { ...web, fcm });
 }
 
 export default {

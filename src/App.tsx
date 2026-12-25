@@ -13,12 +13,14 @@ import { PrivacyPage } from './pages/PrivacyPage';
 import { ConfirmPage } from './pages/ConfirmPage';
 import { AdminPage } from './pages/AdminPage';
 import { APP_NAME } from './lib/config';
+import { NativeBridge } from './components/NativeBridge';
 
 export function App() {
   return (
     <ToastProvider>
       <AuthProvider>
         <BrowserRouter>
+          <NativeBridge />
           <Routes>
             <Route path="/login" element={<SignedOutOnly><AuthPage /></SignedOutOnly>} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />

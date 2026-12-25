@@ -1,6 +1,8 @@
 // Web Push on this device. The browser subscription is stored in
 // push_subscriptions; the database and the Worker deliver the notifications.
 import { supabase } from './supabase';
+import { isNative } from './platform';
+import { unregisterNativePush } from './nativePush';
 
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined;
 const PREF = 'push';
@@ -13,12 +15,12 @@ export const isStandalone = () =>
 
 /** Push works here: a key is configured and the browser has the APIs (on iPhone only once installed). */
 export const pushSupported = () =>
-  !!VAPID_PUBLIC_KEY && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  !isNative && !!VAPID_PUBLIC_KEY && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
 export const pushWanted = () => localStorage.getItem(PREF) === 'on';
 
 export function registerServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
+  if (isNative || !('serviceWorker' in navigator)) return;
   navigator.serviceWorker.register('/sw.js').catch((e) => console.error('service worker', e));
 }
 
@@ -89,6 +91,7 @@ export async function syncPush() {
 
 /** Call before signing out, so the next person on this device does not get your notifications. */
 export async function forgetThisDevice() {
+  if (isNative) return unregisterNativePush().catch((e) => console.error('push forget', e));
   try {
     if (pushSupported()) {
       const sub = await subscription(false);

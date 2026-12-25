@@ -4,6 +4,9 @@ import { APP_NAME } from '../lib/config';
 import { errorMessage } from '../lib/errors';
 import { disablePush, enablePush, isIos, isStandalone, pushSupported, pushWanted } from '../lib/push';
 import { canInstall, install, onInstallChange } from '../lib/install';
+import { isNative } from '../lib/platform';
+import { nativePushAvailable, registerNativePush, unregisterNativePush } from '../lib/nativePush';
+import { useNavigate } from 'react-router';
 import { useToast } from './Toast';
 import { Switch } from './Switch';
 
@@ -12,6 +15,54 @@ import { Switch } from './Switch';
  * closed); otherwise the older "while this tab is open" notifications.
  */
 export function NotificationsSection() {
+  if (isNative) return <NativeNotifications />;
+  return <WebNotifications />;
+}
+
+function NativeNotifications() {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [on, setOn] = useState(() => localStorage.getItem('push') === 'on');
+  const [busy, setBusy] = useState(false);
+
+  if (!nativePushAvailable()) {
+    return <p className="flex gap-3 text-sm text-zinc-600 dark:text-zinc-400"><Bell className="size-5 shrink-0 text-zinc-500" /> Notifications come with the next app update.</p>;
+  }
+
+  async function toggle() {
+    setBusy(true);
+    try {
+      if (on) {
+        await unregisterNativePush();
+        localStorage.setItem('push', 'off');
+        setOn(false);
+      } else if (await registerNativePush((url) => navigate(url))) {
+        localStorage.setItem('push', 'on');
+        setOn(true);
+      } else {
+        toast('Notifications are blocked. Allow them in Android settings → Apps → Tchova.');
+      }
+    } catch (e) {
+      toast(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <label className="flex cursor-pointer items-center gap-3">
+      <Bell className="size-5 text-zinc-500" />
+      <span className="flex-1 text-sm">
+        Notifications on this phone
+        <span className="block text-xs text-zinc-500">New messages, even when {APP_NAME} is closed.</span>
+      </span>
+      {busy && <LoaderCircle className="size-4 animate-spin text-zinc-400" />}
+      <Switch checked={on} onChange={toggle} label="Notifications on this phone" />
+    </label>
+  );
+}
+
+function WebNotifications() {
   const toast = useToast();
   const push = pushSupported();
   const granted = () => 'Notification' in window && Notification.permission === 'granted';
@@ -73,7 +124,7 @@ export function InstallSection({ wrap }: { wrap: (body: React.ReactNode) => Reac
   const [available, setAvailable] = useState(canInstall);
   useEffect(() => onInstallChange(() => setAvailable(canInstall())), []);
 
-  if (isStandalone()) return null;
+  if (isNative || isStandalone()) return null;
 
   if (isIos()) {
     return wrap(

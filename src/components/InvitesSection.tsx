@@ -3,12 +3,13 @@ import { Check, Copy, LoaderCircle, Plus, Share2, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { errorMessage } from '../lib/errors';
 import { APP_NAME } from '../lib/config';
+import { SITE_URL } from '../lib/platform';
 import { useToast } from './Toast';
 
 type Invite = { code: string; max_uses: number; uses: number; expires_at: string };
 
 function inviteLink(code: string) {
-  return `${window.location.origin}/login?invite=${encodeURIComponent(code)}`;
+  return `${SITE_URL}/login?invite=${encodeURIComponent(code)}`;
 }
 
 /** Codes made by the signed-in user. Each works 5 times within 30 days. */

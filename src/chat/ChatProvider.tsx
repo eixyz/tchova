@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase';
 import { useMe } from '../auth/AuthProvider';
 import { APP_NAME } from '../lib/config';
 import { pushWanted, syncPush } from '../lib/push';
+import { isNative } from '../lib/platform';
+import { registerNativePush } from '../lib/nativePush';
 import { conversationName, displayName, messagePreview } from '../lib/format';
 import type { Conversation, Member, Message } from '../lib/types';
 
@@ -164,6 +166,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   // Push: refresh this device's subscription, and open chats tapped in a notification.
   useEffect(() => {
     syncPush();
+    // In the app, notifications are on unless turned off in Settings.
+    if (isNative && localStorage.getItem('push') !== 'off') {
+      registerNativePush((url) => navigateRef.current(url)).then((ok) => { if (ok) localStorage.setItem('push', 'on'); });
+    }
     if (!('serviceWorker' in navigator)) return;
     const onMessage = (e: globalThis.MessageEvent) => {
       const url = e.data?.type === 'open' ? e.data.url : null;

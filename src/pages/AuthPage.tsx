@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { Check, LoaderCircle, MessageCircle, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { APP_NAME } from '../lib/config';
+import { SITE_URL } from '../lib/platform';
 import { errorMessage } from '../lib/errors';
 
 type Mode = 'signin' | 'signup' | 'forgot';
@@ -52,14 +53,14 @@ export function AuthPage() {
               display_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
               invite_code: invite,
             },
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: SITE_URL,
           },
         });
         if (error) throw error;
         if (!data.session) setNotice('Almost there: check your email and click the link to confirm your account.');
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/reset-password`,
+          redirectTo: `${SITE_URL}/reset-password`,
         });
         if (error) throw error;
         setNotice('If an account exists for that email, a reset link is on its way.');

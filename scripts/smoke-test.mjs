@@ -303,6 +303,27 @@ try {
     await bob.client.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
   }
 
+  console.log('app push tokens');
+  {
+    const token = `fcm-token-${run}-`.padEnd(60, 'x');
+    const { error: saveErr } = await alice.client.rpc('save_native_push_token', { token, platform: 'android' });
+    check('alice saves an app push token', !saveErr, saveErr);
+    const { data: bobSees } = await bob.client.from('native_push_tokens').select('token').eq('token', token);
+    check("bob cannot see alice's token", bobSees?.length === 0, bobSees);
+    const anon = createClient(URL_, PUBLIC_KEY, { auth: { persistSession: false } });
+    const { error: anonSave } = await anon.rpc('save_native_push_token', { token: token + 'y', platform: 'android' });
+    check('signed-out visitors cannot save tokens', !!anonSave, anonSave);
+    const { error: direct } = await bob.client.from('native_push_tokens').insert({ token: token + 'z' });
+    check('tokens cannot be inserted directly', !!direct, direct);
+    const { error: gone } = await anon.rpc('native_push_gone', { secret: 'guess', tokens: [token] });
+    check('native_push_gone needs the shared secret', !!gone, gone);
+    const { error: msgErr } = await bob.client.from('messages').insert({ conversation_id: dm, body: 'trigger with app token' });
+    check('sending works with app tokens present', !msgErr, msgErr);
+    const { error: delErr } = await alice.client.from('native_push_tokens').delete().eq('token', token);
+    const { data: left } = await admin.from('native_push_tokens').select('token').eq('token', token);
+    check('alice removes her token', !delErr && left?.length === 0, delErr ?? left);
+  }
+
   console.log('delete account');
   {
     const dave = await makeUser('dave');

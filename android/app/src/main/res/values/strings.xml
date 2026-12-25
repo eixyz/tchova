@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Tchova</string>
+    <string name="title_activity_main">Tchova</string>
+    <string name="package_name">com.eloviada.tchova</string>
+    <string name="custom_url_scheme">com.eloviada.tchova</string>
+</resources>
