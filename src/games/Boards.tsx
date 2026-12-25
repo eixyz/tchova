@@ -165,13 +165,13 @@ function WordGuess({ g, canMove, me, onMove }: BoardProps) {
           <Heart key={k} className={`size-4 ${k < g.max_misses - g.misses ? 'fill-rose-500 text-rose-500' : 'text-zinc-300 dark:text-zinc-600'}`} />
         ))}
       </div>
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xl font-bold">
+      <div className="flex flex-wrap justify-center gap-x-3 gap-y-2 text-lg font-bold">
         {shown.split(' ').map((word, wi) => (
-          <span key={wi} className="flex gap-1">
+          <span key={wi} className="flex flex-wrap justify-center gap-0.5">
             {[...word].map((ch, ci) => {
               const revealedAtEnd = g.status === 'finished' && g.word_mask?.split(' ')[wi]?.[ci] === '_';
               return (
-                <span key={ci} className={`flex w-6 justify-center border-b-2 border-zinc-400 pb-0.5 ${revealedAtEnd ? 'text-rose-500' : ''}`}>
+                <span key={ci} className={`flex w-5 justify-center border-b-2 border-zinc-400 pb-0.5 ${revealedAtEnd ? 'text-rose-500' : ''}`}>
                   {ch === '_' ? '\u00a0' : ch}
                 </span>
               );
