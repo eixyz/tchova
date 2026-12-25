@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status-bar icon: the Tchova speech bubble, white on transparent. -->
+<!-- Status-bar icon: the Tchova T (a chat bubble with typing dots), white on transparent. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="32" android:viewportHeight="32">
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M5,8.5c0,-1.9 1.6,-3.5 3.5,-3.5h15c1.9,0 3.5,1.6 3.5,3.5v10c0,1.9 -1.6,3.5 -3.5,3.5H15l-6,5V22h0c-2.2,0 -4,-1.8 -4,-4z"/>
+    android:viewportWidth="640" android:viewportHeight="640">
+    <group android:translateX="-192" android:translateY="-169">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+            android:pathData="M322,240h380a96,96 0,0 1,0 192H582v170c0,54 26,94 84,126c-128,14 -224,-30 -224,-136V432H322a96,96 0,0 1,0 -192zM382,336a30,30 0,1 0,60 0a30,30 0,1 0,-60 0zM482,336a30,30 0,1 0,60 0a30,30 0,1 0,-60 0zM582,336a30,30 0,1 0,60 0a30,30 0,1 0,-60 0z"/>
+    </group>
 </vector>

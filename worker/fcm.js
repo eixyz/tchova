@@ -64,7 +64,7 @@ export async function sendFcm(env, tokens, n) {
             android: {
               priority: 'high',
               collapse_key: n.tag,
-              notification: { tag: n.tag, channel_id: 'messages', icon: 'ic_stat_tchova', color: '#b42f0c' },
+              notification: { tag: n.tag, channel_id: 'messages', icon: 'ic_stat_tchova', color: '#0b3d2e' },
             },
           },
         }),
