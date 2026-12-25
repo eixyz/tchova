@@ -49,6 +49,16 @@
     height: 100%;
   }
 
+  /* Keep clear of the status bar and camera cut-out in the Android app
+     (edge-to-edge, viewport-fit=cover). In a browser these are 0. The
+     composer handles the bottom inset itself. */
+  #root {
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
   body {
     @apply bg-white text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
     -webkit-tap-highlight-color: transparent;

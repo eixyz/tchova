@@ -71,7 +71,7 @@ function AppLayout() {
   const { pathname } = useLocation();
   const onList = pathname === '/';
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="flex h-full overflow-hidden">
       <div className={`w-full shrink-0 border-zinc-200 md:block md:w-80 md:border-r lg:w-96 dark:border-zinc-800 ${onList ? 'block' : 'hidden'}`}>
         <Sidebar />
       </div>
