@@ -16,11 +16,10 @@
     "run_worker_first": ["/api/*"]
   },
   // Public values (they are in the app's JavaScript anyway). Used to forget
-  // push subscriptions that browsers dropped. Fill in once the Supabase
-  // project exists; empty means that clean-up is skipped.
+  // push subscriptions that browsers dropped.
   "vars": {
-    "SUPABASE_URL": "",
-    "SUPABASE_PUBLISHABLE_KEY": "",
+    "SUPABASE_URL": "https://oansxxagpshxyswrdces.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_0WVnZAed_xyz1JrBIg8Rpg_PSO50Sf8",
     "VAPID_SUBJECT": "mailto:info@eloviada.com"
   },
   "observability": { "enabled": true },

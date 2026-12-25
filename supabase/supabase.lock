@@ -1,9 +1,17 @@
 {
-  "$schema": "https://supabase.com/docs/cli/supabase-lock/v1.schema.json",
+  "$schema": "https://supabase.com/schemas/supabase-lock/v1.json",
+  "linked": {
+    "branch": {
+      "isDefault": true,
+      "ref": "oansxxagpshxyswrdces"
+    },
+    "observedAt": "2026-12-25T12:48:17.730Z",
+    "project": "oansxxagpshxyswrdces"
+  },
   "lockfileVersion": 1,
   "services": {
     "analytics": {
-      "resolution": "unlinked",
+      "resolution": "unobserved",
       "resolved": {
         "image": "ghcr.io/supabase/cli/analytics:v1.50.15-r1@sha256:2b03ec3120effe5d33c1e2ec4570a932fb60ce6a6851b4920a22388b4e8356c1",
         "natives": {
@@ -27,105 +35,113 @@
       "specifier": "linked"
     },
     "auth": {
-      "resolution": "unlinked",
+      "linked": {
+        "raw": "v2.200.0",
+        "version": "v2.200.0"
+      },
+      "resolution": "resolved",
       "resolved": {
-        "image": "ghcr.io/supabase/cli/auth:v2.198.0-r0@sha256:6119529b17c2b335fdeb49673cbb5d602bf5e4368d1f1032ba11bc4bfd24b850",
+        "image": "ghcr.io/supabase/cli/auth:v2.200.0-r0@sha256:577b9222af5d4c8d8d49149280d5c6a59c997170eba9b558b3030d01c47bbd9a",
         "natives": {
           "darwin-arm64": {
-            "archive": "323bb22d7a163702df4ad0f0b4fb49771a9bb08d49763f7fdd495ba4f745710a",
-            "manifest": "e2f17c664c8afeed99713820bddd5ed7e9433b8a4e19e9a4e1c1fd10754604d0"
+            "archive": "2870607fe5cd070f33b1ad8557d2b56f80bd5aaee00407accc3a99212679a54c",
+            "manifest": "ac73c9e343f48c08e52ec0756aca1d769412d3ee28c8df7bb3c6676bad07cc83"
           },
           "linux-amd64": {
-            "archive": "4950efb44baf7fd8dda6198f1b866be643832f1096adeb67bb2d864572e4174a",
-            "manifest": "0bc00fc89511098819ce1b05a9b6c30dfe383fe2bae4c527de27b04a462f8667"
+            "archive": "3dd359f1ca884ab82195c66a9c1078ca91ed2eb4cccb2a2368ebb145444f648a",
+            "manifest": "e8732d070e8c565f6b3c8b43bf5485cc3c3d049238b9ec12ece0341c8bdf1913"
           },
           "linux-arm64": {
-            "archive": "14850783b8a92eccec16f1b193b913c85489abf29345f94acccceb9b93b41c08",
-            "manifest": "6eb8e2abbd275d0633683fbea4e5fc00c183995c3eca8a2c2820c40b5b40dcbd"
+            "archive": "eddfb9a377d09e88983c688bf45ef4bdd562e8d9f76dde6289b1298f4d68db6b",
+            "manifest": "7c7c9ae38e6cf0c75fa3fc340e8a2eb481252f6dee6a2eb52a3e0d89a7bb6561"
           }
         },
         "revision": 0,
-        "upstreamImage": "supabase/gotrue:v2.198.0",
-        "upstreamVersion": "v2.198.0"
+        "upstreamImage": "supabase/gotrue:v2.200.0",
+        "upstreamVersion": "v2.200.0"
       },
       "specifier": "linked"
     },
     "database": {
       "line": "stock",
+      "linked": {
+        "raw": "17.12.0.012",
+        "version": "17.12.0.012"
+      },
       "majorVersion": 17,
-      "resolution": "unlinked",
+      "resolution": "resolved",
       "resolved": {
-        "image": "ghcr.io/supabase/cli/postgres:17.12.0.002-r0@sha256:2cbe358583611eee87c6531e9918676558c3e8b468a5aa7e59c0ee8844f84cfd",
+        "image": "ghcr.io/supabase/cli/postgres:17.12.0.012-r0@sha256:997626519a7e706114c382bf5e297a66e70d0c34a60325c494f81b7089906381",
         "natives": {
           "darwin-arm64": {
-            "archive": "7c2597666022bf30be0317704b128fac6b5abb4fff2c017cd718a689b13513b2",
-            "manifest": "3ec8eb4b814e4b8ccf9c74ba03610cb7978352d9e4120f666bd509b5662ba0a1"
+            "archive": "25cf197e5f712ef606ec83a53b21972eb31942cdf363233dcc5a21d374a3f8f5",
+            "manifest": "2f2906a402b361f7c597573cf7daf0b3c7eec2d18d93ba001a97245592f034eb"
           },
           "linux-amd64": {
-            "archive": "0525ff6c60502d1bf07111ce095713c8b47f719e9cb2f9939dd3382fa7cca920",
-            "manifest": "ec94a2f3531eb56c623cbbdbe357672541622952169b514a55db976bbe652156"
+            "archive": "7965118a8dd40d45826fc68b5471e62a5dce82028442a66db489801e814881af",
+            "manifest": "ee4f5cda89271d81f2447b0c70b2c8d7707a0a0fa1ef23fe160d11c9eb122944"
           },
           "linux-arm64": {
-            "archive": "b90dd1e3b75cc7c8296ff1ebbeda1adabf4561eb684526b1b5ba8f0259cfa963",
-            "manifest": "7a58de5e5abe0c91801fda49d95b5000b32902c3d0f94554addf10af296a4a91"
+            "archive": "b11ca0ff1c1b4df57f525a5a544edb7bfc2186865cf4ccee97567d5eee739e91",
+            "manifest": "3100015aa069f8ef299ff27280468ce82b615c160d707c3cbd4fda37ac41965e"
           }
         },
         "revision": 0,
-        "upstreamImage": "supabase/postgres:17.12.0.002",
-        "upstreamVersion": "17.12.0.002"
+        "upstreamImage": "supabase/postgres:17.12.0.012",
+        "upstreamVersion": "17.12.0.012"
       },
       "specifier": "linked"
     },
     "functions": {
-      "resolution": "unlinked",
+      "resolution": "unobserved",
       "resolved": {
-        "image": "ghcr.io/supabase/cli/edge-runtime:v1.79.5-r0@sha256:956f4be35bade80d79824c9b5c09ccfe3342b199ba509dc0ff3c982be50d8a92",
+        "image": "ghcr.io/supabase/cli/edge-runtime:v1.83.0-r0@sha256:8e12282cb7d1f3d332a8166e4ce493f5ac9a76f91d0a86f59e034bf04c07f0eb",
         "natives": {
           "darwin-arm64": {
-            "archive": "097a69666dee55b6551c7b9bd98021f72d9a8f6514c25e817ee5a5876ba61906",
-            "manifest": "f0535d44edf0fb7b73d9e361b052ebd5d3323b3ce978777779e25a006f00dc53"
+            "archive": "1e61c92472255e53906f732280dc4d68c55c299eaeb26fecca8971cdfadb9656",
+            "manifest": "14e56ba70a50cb6cdf229b767ab1baff0024eba717bb29e45779a3cea9424af6"
           },
           "linux-amd64": {
-            "archive": "ee345f2990e096bfbebe4c81c1b385ee1d528fdb8f3be613a34645ced32e5e92",
-            "manifest": "e0fe43565d62e767f4b1ef3db229d883e218de9e525f910d098874d1b2b66304"
+            "archive": "eef766d56f090916841d0d7fe9cd7635e82b0733667f1c9d42cc2e02769a77de",
+            "manifest": "c911d6c38b7974c1bf54734e3c7a5d65a5962f5f1135c7c3cccd78aa2a6394e8"
           },
           "linux-arm64": {
-            "archive": "f7c3a687a6d16aeb662f1a4075d3ea794b0bfdd03d69daf7a0c6481bd5e9c077",
-            "manifest": "4f5089681107f41389b4d2ccee33f5a8622ac3c49d22a95139571c12b9207a54"
+            "archive": "7b1dfddcc92a62a52cb1fe6f49d7890d8200f0e45b12e8e4d06eff31879cfef6",
+            "manifest": "d9b904fc35fcb8e9761797afd657b2e7960faec8fda8484262b2d77b6fd2f7b2"
           }
         },
         "revision": 0,
-        "upstreamImage": "supabase/edge-runtime:v1.79.5",
-        "upstreamVersion": "v1.79.5"
+        "upstreamImage": "supabase/edge-runtime:v1.83.0",
+        "upstreamVersion": "v1.83.0"
       },
       "specifier": "linked"
     },
     "imgproxy": {
-      "resolution": "unlinked",
+      "resolution": "unobserved",
       "resolved": {
-        "image": "ghcr.io/supabase/cli/imgproxy:v3.26.0-r0@sha256:5871582cf6c5140d3b50b21e0d1aa236fdf46ee6133e3bfec1baf63545e01cf0",
+        "image": "ghcr.io/supabase/cli/imgproxy:v4.0.26-r0@sha256:f7011ddaba504ef0db94c6c7259568c8b58ae1031405397838afd6be7f079164",
         "natives": {
           "darwin-arm64": {
-            "archive": "1f82084b056bf4806bf492bca0b6f963068d07a6776a2a122b61da940732683b",
-            "manifest": "53b5c4f4f069db88c3919571dbee12af2373e5c90db291cf5d7456aa74e17ecb"
+            "archive": "531e57cfc1002318cfd67569329b789191e985602ee18bc405f02668acac6724",
+            "manifest": "269e78d066fb7c3cd1b8947bcb0bfe0b3bf634948c97a9d070ae957424e15d6e"
           },
           "linux-amd64": {
-            "archive": "7865edf054b8217c2daf9d42bce6bebe34f83df5c4183fbbe6495a3603dcd4a8",
-            "manifest": "5ae7f22a6fbdc55f41ffc3334747a3475295676699ac1d2c372bc5fe2ad239bb"
+            "archive": "370116ff3eedc9a0519cac55c92abc774c210e570843d2055e49840cfcc84911",
+            "manifest": "8cd7f60b0bb40a023af3a7be0285148fe56c39ff3bb3ab7cfe0842fb1e0ed785"
           },
           "linux-arm64": {
-            "archive": "4528fd7877c9df3052cd6ec06c8cafd7e92977dd26490fb532964c19faec3b0a",
-            "manifest": "5420e6d9b3661060b2dedfe157c18b56f22011c43cc3127031b4bbc65e936b59"
+            "archive": "b5d16769ae3c89704e1cb7d36e3a421e07ce565d64f1e369a80b41e4930d141f",
+            "manifest": "a15b275c4b5690f8565522ce3f3ad44c5f388351c99fd31aa64e57e6385226cb"
           }
         },
         "revision": 0,
-        "upstreamImage": "ghcr.io/imgproxy/imgproxy:v3.26.0",
-        "upstreamVersion": "v3.26.0"
+        "upstreamImage": "ghcr.io/imgproxy/imgproxy:v4.0.26",
+        "upstreamVersion": "v4.0.26"
       },
       "specifier": "linked"
     },
     "mail": {
-      "resolution": "unlinked",
+      "resolution": "unobserved",
       "resolved": {
         "image": "ghcr.io/supabase/cli/mailpit:v1.31.3-r0@sha256:ed9b00c609e77e99c79b93f1178255ebc271868920f2c69a8d166bd5634ed10d",
         "natives": {
@@ -149,146 +165,154 @@
       "specifier": "linked"
     },
     "pgmeta": {
-      "resolution": "unlinked",
+      "resolution": "unobserved",
       "resolved": {
-        "image": "ghcr.io/supabase/cli/pgmeta:v1.0.0-r0@sha256:1620fa4ae7295f38a9cb19377957a82feefb7c3e3fa5c6aa240ce2d5be873a49",
+        "image": "ghcr.io/supabase/cli/pgmeta:v1.1.2-r0@sha256:0f27fd7bc7a8b670812be8051b926e5ead0b6ff73dc7bbe27ef630f9367c21e5",
         "natives": {
           "darwin-arm64": {
-            "archive": "923036024df8310a6ec65edace3fe91e0395445c8e45dc485fd63ce168812c0e",
-            "manifest": "de001fc66f512431d4c990288a7dedd6682ed5bacb16178a4a1a10e1f65474d9"
+            "archive": "984ceb742619a904cf2196738dfd6a9fb37e41ebc2908e88a69100b2e78d4fa8",
+            "manifest": "21ac98ff5bd5758891cac9009af2a0e18466d41fc6f7532a17bbdb8df148b6cc"
           },
           "linux-amd64": {
-            "archive": "7122158905dd5e31305fce4a8858df3230f66bc4be1865529e35b0558d28f624",
-            "manifest": "9b6e2ab36b66886c0de354b650a55df7e84b3f70db9ef56d91ef3f89c71e2cdd"
+            "archive": "075c27f627fc23bcbd06d43ee53d3555127718fc559a23e4dcd8e3c39220b8c7",
+            "manifest": "5611b24f8969b8f9f83659f8ce2ca2dfa379bc70a8766f211a73211fac999622"
           },
           "linux-arm64": {
-            "archive": "1e7ba56d9f0f97b3d9c027bc17077787e4ca00e95e2cafb8d6972a6ecd4b6cd7",
-            "manifest": "9479e6fb7f9e7ae7ff487b2d45ace51b1008ae6e556e40d848b7c8360d024cba"
+            "archive": "b5039775ed81d1bf9b17ea7a877b78b3aa710f2085bdf3cf898b3d36d13fe016",
+            "manifest": "ee572b95425fdfb1fb58406675591f0c794d1b634e4f4a7d4be9d2cd1a11874b"
           }
         },
         "revision": 0,
-        "upstreamImage": "supabase/postgres-meta:v1.0.0",
-        "upstreamVersion": "v1.0.0"
+        "upstreamImage": "supabase/postgres-meta:v1.1.2",
+        "upstreamVersion": "v1.1.2"
       },
       "specifier": "linked"
     },
     "pooler": {
-      "resolution": "unlinked",
+      "resolution": "unobserved",
       "resolved": {
-        "image": "ghcr.io/supabase/cli/pooler:v2.10.1-r0@sha256:3ed8759dd8066718df6be496b84ed6fc1a61f2268e7013f10a49cfb16072cc86",
+        "image": "ghcr.io/supabase/cli/pooler:v2.10.6-r0@sha256:9bc17295bfd406f32d496b7e2ec00b41be1172cbcce58cd9f55c4cfc655147d3",
         "natives": {
           "darwin-arm64": {
-            "archive": "cb9f4f6330b32376bf7a2cf6e6c8c3bafb0059645685b9273fff8cdd80b6bfdc",
-            "manifest": "9fbd6b9ab5d7082078a387c515c7bed4fb1cd9bbc607908f53531a3acbb809ee"
+            "archive": "5b70d7a6343137410ca8e7a5fc82e05582abe6c9017eacb731e41939f793c52c",
+            "manifest": "39e69c0c3a3fcfb5967ffffad582eaa76234b0c9fc10b7f6aa7ae117c8ada39b"
           },
           "linux-amd64": {
-            "archive": "ee81448917e4e95aa2748c36b960b0e9ea9a39a1618624f15cd10aa81b9d68c3",
-            "manifest": "1e6318d4b8ba56455ed8b57562286f9f2730dad0c72fc60aed7428d92fa6e625"
+            "archive": "5e973c327d23458c24f7b5322c4b23e0e2408b45265ddebd4d6b1d475342b594",
+            "manifest": "e2079f09dcc18c821fd9b6747a7230cfb3fc0887937e0961fab618b2217f1c7c"
           },
           "linux-arm64": {
-            "archive": "e853eddbb2065e0a51c506f2d9e33ca08f427d28cb712adb351c25a29485f7c7",
-            "manifest": "f6489fff3137ac2d5f55698143006da155e9bf7925a7efc33ce6c833b4bb0a26"
+            "archive": "36b507a04bcd2a5302cd0af7dca66ea745aed74564ad4105477447426348967c",
+            "manifest": "ae61203038f8b0588283012d4cedd0def2748f9a2a33af22fd20223cd5bbc5c5"
           }
         },
         "revision": 0,
-        "upstreamImage": "supabase/supavisor:2.10.1",
-        "upstreamVersion": "v2.10.1"
+        "upstreamImage": "supabase/supavisor:2.10.6",
+        "upstreamVersion": "v2.10.6"
       },
       "specifier": "linked"
     },
     "realtime": {
-      "resolution": "unlinked",
+      "resolution": "unobserved",
       "resolved": {
-        "image": "ghcr.io/supabase/cli/realtime:v2.177.1-r0@sha256:7e4eab4825da9ec6a79991ff417e3e21d974dc9f28d2e7f4ba69fe96a7f5ec47",
+        "image": "ghcr.io/supabase/cli/realtime:v2.194.4-r0@sha256:7a73d0007c2dc2cef2ddaa99106b8803d956de6ee25d2717a0e34105cc853f98",
         "natives": {
           "darwin-arm64": {
-            "archive": "c6a421782a2142ed51a104c96c2a7772d348f1f39b04ec6d3ec24f29008c59ea",
-            "manifest": "8bbc78d04ea207daa4a320ace530742357e4443ede2f3ffe0b4ea8435e959e2f"
+            "archive": "3ae72cb691258431cd67fea1d136f51dc04d212506e27ad3f0a87b7c743cf0a3",
+            "manifest": "2147c9b37c166293b66c9af6ddcedfe9c55600c590811822f725e40c3ba64e14"
           },
           "linux-amd64": {
-            "archive": "429f6c350576e906999392a43aa8f9d932a48cc2abe94fc977324fefe322e917",
-            "manifest": "a75b5b8f31d5c22564cdae0f74e0977c4d392d53cec719e13567ad4fcc39a86c"
+            "archive": "13d11580d2ddbba4f68830a7673f899fbb359b43d208334c643f05045f0aa0d6",
+            "manifest": "a8885a862c379ca0b3ddd3a72d46cec9e69acf075b7e2e8592c3c135311fb418"
           },
           "linux-arm64": {
-            "archive": "4670f2b2a200c2bc5dd5a4b666fa36c706975b686342e8858edf691b8d74c225",
-            "manifest": "17b07f44c52b4bb72c8b28548fd5dbf98e6ee2d81e7c1ce0281c1d7bd17bea7d"
+            "archive": "3e94167c5b55f2e9f2cfac1116120a56693c7cf670bf68d000d19e89f793235b",
+            "manifest": "624ab59eb31287c385c33f1f668866f144d37392345ce7169b6774487c4a9465"
           }
         },
         "revision": 0,
-        "upstreamImage": "supabase/realtime:v2.177.1",
-        "upstreamVersion": "v2.177.1"
+        "upstreamImage": "supabase/realtime:v2.194.4",
+        "upstreamVersion": "v2.194.4"
       },
       "specifier": "linked"
     },
     "rest": {
-      "resolution": "unlinked",
+      "linked": {
+        "raw": "17.2",
+        "version": "v17.2"
+      },
+      "resolution": "resolved",
       "resolved": {
-        "image": "ghcr.io/supabase/cli/postgrest:v16.6-r0@sha256:f710c9f38dd5e1f7d071a28b458cf45dbdfb760a9b50b8013375fb1e8bdbf521",
+        "image": "ghcr.io/supabase/cli/postgrest:v17.2-r0@sha256:7c91ab6e877a9bad8ee8c7de90d80ad4396515b8e41832f75dcad8280ce753a9",
         "natives": {
           "darwin-arm64": {
-            "archive": "479bac83f1d542517e9505f8e54927cde278e660b6414a689f67e2a22bafd9f5",
-            "manifest": "e4a178de6e6cb228475b4aa7f8b8c35a9c619a967387f3f96fe88809e00cb5b9"
+            "archive": "53f68326854913a019233a20abc84e0cce30aa61d95f2841e8f580e6fefbab6e",
+            "manifest": "4c6e05d0e7ff63e3545749fc2975accb471dec7b891b4324941ee2bae0782061"
           },
           "linux-amd64": {
-            "archive": "78c3b6bce995699b527564ae1fd8fd7d7d89378b78570a6778151b49be06c53b",
-            "manifest": "06a7c695db373d778656294d7580508672b8fe99c28b847ea62d5499a8848b01"
+            "archive": "90ccbd5daa4a987a587be563d9191b904c7bf865d235d79d39b1b300f9f014b6",
+            "manifest": "45e0751e93d9ddd6cfc139a4e6ae90092520719bd1048bf5a93d7798b93e5a51"
           },
           "linux-arm64": {
-            "archive": "ce885bf5bd0f778d2f1fea888a69986fd3046769fede67b0d1f639a051ad45fb",
-            "manifest": "9fc513a676a0af6e0bd59538a207f62b76f6bcf9ee299c56965ef07eb163a9ba"
+            "archive": "7b4d19b2dfee3939400049433355c46d84dc0a35234bb2cd3e66554147b62224",
+            "manifest": "ae4a7040ef537a8fcee268ae0803494d541ff402788d422cf4ffb3afc19a07f2"
           }
         },
         "revision": 0,
-        "upstreamImage": "postgrest/postgrest:v16.6",
-        "upstreamVersion": "v16.6"
+        "upstreamImage": "supabase/postgrest:v17.2-middleware",
+        "upstreamVersion": "v17.2"
       },
       "specifier": "linked"
     },
     "storage": {
-      "resolution": "unlinked",
+      "linked": {
+        "raw": "1.112.1-node-26.15.1",
+        "version": "v1.112.1-node-26.15.1"
+      },
+      "resolution": "unpublished",
       "resolved": {
-        "image": "ghcr.io/supabase/cli/storage:v1.98.8-r0@sha256:fd586c9a8c28a245bb34ba80c3789efd63c037ddecc9f02de9d963c238543d31",
+        "image": "ghcr.io/supabase/cli/storage:v1.112.34-r0@sha256:8388e5f05899b3449169446f8ec3c5f6b10a9cd5d18fafa106e1298706484c55",
         "natives": {
           "darwin-arm64": {
-            "archive": "27f7a5bf3bfe9484402b6adbcbf3f0d30dfba57ce4ccbd1ccf7b55b60276bf8a",
-            "manifest": "3c098cc67ad559bed9ab82191c3aa3012c1b777fc29bd81367990bb19f019127"
+            "archive": "77342e2da041bafbac2fe9dee3e4063c72ee6c663164f8d16aa6f1d17cd71113",
+            "manifest": "df2a8890e02b658863e410a02ec744c4d1e91320d93effd121ae10169ef85124"
           },
           "linux-amd64": {
-            "archive": "9905de81cafadcf16c6613c729423d01c73eb28ea53d70481a9af2bbf698471e",
-            "manifest": "755a78ede8262c45b656561bc0bcef674ce9dac3dcfdeb55b85dd2088c76d28e"
+            "archive": "8b14f0e1f45f01914d2620c62ecf88625c7614e875ba4d7f554e297bfa9f83b8",
+            "manifest": "b608f94f160b83bff8dfb6ec42307582aa3ebd4ca530bdd5f06832f88ee3ceb8"
           },
           "linux-arm64": {
-            "archive": "d02b0dde9e0d7e80384b80f3ca60b4dad219f1480d4878553a7408f59166d7a0",
-            "manifest": "294804695eb9b05d756306905a74f6f7ceaf9ab168642104ea3e88daf70b8264"
+            "archive": "784a92a727c311a29c69ae43f4335ec94642fc4e0a907f6841bc58d484b445a1",
+            "manifest": "7bb5cd348a6b4983ffbb166f6088f22218529ba7dd71fc986adcbc41627762f6"
           }
         },
         "revision": 0,
-        "upstreamImage": "supabase/storage-api:v1.98.8",
-        "upstreamVersion": "v1.98.8"
+        "upstreamImage": "supabase/storage-api:v1.112.34",
+        "upstreamVersion": "v1.112.34"
       },
       "specifier": "linked"
     },
     "studio": {
-      "resolution": "unlinked",
+      "resolution": "unobserved",
       "resolved": {
-        "image": "ghcr.io/supabase/cli/studio:2026.11.23-sha-4a73166-r0@sha256:c2147137f316b87ab494893dad771bc953a21e1707bc476e91c49fa80e451a72",
+        "image": "ghcr.io/supabase/cli/studio:2026.12.21-sha-0ceff90-r0@sha256:416b61dd536480121e07494d8057d474a7dc1eb0a2665d50ddb108ba4aabd598",
         "natives": {
           "darwin-arm64": {
-            "archive": "b3001da00c115cd5c55743c7a9a92246feec25ab0c2e33cf6f3e90f1462143c4",
-            "manifest": "8bb9fa20853850fbd4350e575b9befd629c0eefd2fa9fad3efd14628964696a9"
+            "archive": "601f6087071f9ac33553d76ab1e214096959040a118aca8431c20e145e674aae",
+            "manifest": "f32547c7375b48d601f812de686b76a6159a655c2c8b5689a18823e51f398cbb"
           },
           "linux-amd64": {
-            "archive": "d3900b8a1cd422678fbe2cefce501f10016d8301963ee74a036ba9ee02e7e31e",
-            "manifest": "9539e547e61423dd03c7e4b13bdd1bec4c215b9fb068365b66ca66273ea5282b"
+            "archive": "27cb0d98a475b13d5afcdeb9e0da24125baf39bf84ffd4cf39bbd156f3d85fae",
+            "manifest": "0b95a254b51d0437ab92747d969ec39883626b3ff513de4a7d9ec6b8400a6d45"
           },
           "linux-arm64": {
-            "archive": "8e3a66ffacba0c4427fd71095bb13bb5c608ef382b2d28ebcfdf25f4fdcea581",
-            "manifest": "a33574a7250be45e81289bc703fced4ee400b52ac38b1c83524bdb0a8aae321a"
+            "archive": "ebe0e9f5a5847fbfd8c81bd859bc21fb6e154e68b20bc2bdd8623d9ffc1a5ccb",
+            "manifest": "b58c5a22ac9a835f8c150c3ea5a64f1bca0a85691c080f67fb4ba2870676bf38"
           }
         },
         "revision": 0,
-        "upstreamImage": "supabase/studio:2026.11.23-sha-4a73166",
-        "upstreamVersion": "2026.11.23-sha-4a73166"
+        "upstreamImage": "supabase/studio:2026.12.21-sha-0ceff90",
+        "upstreamVersion": "2026.12.21-sha-0ceff90"
       },
       "specifier": "linked"
     }
