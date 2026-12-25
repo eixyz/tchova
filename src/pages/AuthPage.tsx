@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Check, LoaderCircle, MessageCircle, X } from 'lucide-react';
+import { Check, LoaderCircle, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { APP_NAME } from '../lib/config';
 import { SITE_URL } from '../lib/platform';
 import { errorMessage } from '../lib/errors';
+import { Logo } from '../components/Logo';
 
 type Mode = 'signin' | 'signup' | 'forgot';
 
@@ -76,9 +77,7 @@ export function AuthPage() {
     <div className="flex min-h-full items-center justify-center bg-gradient-to-b from-brand-50 to-white px-4 py-10 dark:from-brand-950/40 dark:to-zinc-950">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
-          <span className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-brand-700 text-white shadow-lg shadow-brand-700/30">
-            <MessageCircle className="size-7" />
-          </span>
+          <Logo className="mb-3 size-14 rounded-[22%] shadow-lg shadow-black/20" />
           <h1 className="text-2xl font-bold tracking-tight">{APP_NAME}</h1>
           <p className="mt-1 text-sm text-zinc-500">
             {mode === 'signup' ? 'Create your account' : mode === 'forgot' ? 'Reset your password' : 'Welcome back'}

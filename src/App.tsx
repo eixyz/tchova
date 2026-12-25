@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
-import { LoaderCircle, MessageCircle } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { ChatProvider } from './chat/ChatProvider';
 import { ToastProvider } from './components/Toast';
@@ -14,6 +14,7 @@ import { ConfirmPage } from './pages/ConfirmPage';
 import { AdminPage } from './pages/AdminPage';
 import { APP_NAME } from './lib/config';
 import { NativeBridge } from './components/NativeBridge';
+import { Logo } from './components/Logo';
 
 export function App() {
   return (
@@ -82,9 +83,7 @@ function AppLayout() {
 function NoChatSelected() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-zinc-50 text-center dark:bg-zinc-900/40">
-      <span className="flex size-16 items-center justify-center rounded-2xl bg-brand-100 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
-        <MessageCircle className="size-8" />
-      </span>
+      <Logo className="size-16" />
       <h2 className="text-lg font-semibold">{APP_NAME}</h2>
       <p className="max-w-xs text-sm text-zinc-500">Pick a conversation on the left, or start a new one.</p>
     </div>

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { LoaderCircle, MessageCircle } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { APP_NAME } from '../lib/config';
 import { errorMessage } from '../lib/errors';
+import { Logo } from '../components/Logo';
 
 const TYPES: EmailOtpType[] = ['signup', 'recovery', 'email_change', 'email', 'invite', 'magiclink'];
 
@@ -43,9 +44,7 @@ export function ConfirmPage() {
   return (
     <div className="flex min-h-full items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm text-center">
-        <span className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-brand-700 text-white">
-          <MessageCircle className="size-7" />
-        </span>
+        <Logo className="mb-4 size-14" />
         <h1 className="text-xl font-bold">{APP_NAME}</h1>
         {error ? (
           <>
