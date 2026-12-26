@@ -8,6 +8,7 @@ import { errorMessage } from '../lib/errors';
 import { safeFileName } from '../lib/format';
 import type { LocalMessage, Message } from '../lib/types';
 import { loadReactions } from './reactions';
+import { forgetMedia, keepMedia } from '../lib/storage';
 
 /** Merge rows by id (incoming wins) and keep confirmed messages in time order, unsent ones last. */
 function merge(existing: LocalMessage[], incoming: Message[]): LocalMessage[] {
@@ -120,6 +121,7 @@ export function useMessages(conversationId: string) {
         // "already exists" means an earlier attempt uploaded it before failing.
         if (error && !/exists/i.test(error.message)) throw error;
         attachment_path = path;
+        void keepMedia(path, local.localFile); // our own copy stays on this device
       }
       const { data, error } = await supabase
         .from('messages')
@@ -205,7 +207,10 @@ export function useMessages(conversationId: string) {
       toast(errorMessage(error));
       return;
     }
-    if (path) await supabase.storage.from('attachments').remove([path as string]);
+    if (path) {
+      await supabase.storage.from('attachments').remove([path as string]);
+      void forgetMedia(path as string);
+    }
   }, [toast]);
 
   const findMessage = useCallback(

@@ -17,6 +17,7 @@
     "test:join": "node scripts/join-test.mjs",
     "test:reactions": "node scripts/reactions-test.mjs",
     "test:matches": "node scripts/matches-test.mjs",
+    "test:media": "node scripts/media-test.mjs",
     "db:seed": "node scripts/seed-demo.mjs",
     "android:sync": "npm run build && npx cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleRelease",

@@ -4,6 +4,7 @@ import { MAX_ATTACHMENT_BYTES, MAX_MESSAGE_LENGTH } from '../lib/config';
 import { formatBytes, isImage, messagePreview } from '../lib/format';
 import type { Message } from '../lib/types';
 import { useToast } from './Toast';
+import { shrinkImage } from '../lib/storage';
 import { EmojiPicker } from './EmojiPicker';
 
 // Unsent text per chat, kept while switching between chats.
@@ -74,8 +75,10 @@ export function Composer(p: Props) {
   const tooLong = text.length > MAX_MESSAGE_LENGTH;
   const canSend = !tooLong && (text.trim().length > 0 || (!!p.file && !p.editing));
 
-  function pickFile(f: File | undefined | null) {
-    if (!f) return;
+  async function pickFile(picked: File | undefined | null) {
+    if (!picked) return;
+    // Photos are made smaller first, so a big camera photo still fits.
+    const f = await shrinkImage(picked);
     if (f.size > MAX_ATTACHMENT_BYTES) {
       toast(`Files can be up to ${formatBytes(MAX_ATTACHMENT_BYTES)}. That one is ${formatBytes(f.size)}.`);
       return;

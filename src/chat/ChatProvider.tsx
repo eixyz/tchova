@@ -9,6 +9,7 @@ import { registerNativePush } from '../lib/nativePush';
 import { conversationName, displayName, messagePreview } from '../lib/format';
 import type { Conversation, Game, Member, Message } from '../lib/types';
 import { putGame, refreshGames } from '../games/store';
+import { keepRecentMedia } from '../lib/storage';
 import { setReactions, type Reaction } from './reactions';
 
 export type MessageEvent =
@@ -124,6 +125,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  // Keep a device copy of recent files before the server deletes them (30 days).
+  useEffect(() => {
+    const t = setTimeout(() => { keepRecentMedia().catch(() => {}); }, 8000);
+    return () => clearTimeout(t);
+  }, [me]);
 
   // ---------------------------------------------------------------- blocking
 
