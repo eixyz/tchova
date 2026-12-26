@@ -7,6 +7,7 @@ import { PAGE_SIZE } from '../lib/config';
 import { errorMessage } from '../lib/errors';
 import { safeFileName } from '../lib/format';
 import type { LocalMessage, Message } from '../lib/types';
+import { loadReactions } from './reactions';
 
 /** Merge rows by id (incoming wins) and keep confirmed messages in time order, unsent ones last. */
 function merge(existing: LocalMessage[], incoming: Message[]): LocalMessage[] {
@@ -48,6 +49,7 @@ export function useMessages(conversationId: string) {
     if (before) q = q.lt('created_at', before);
     const { data, error } = await q;
     if (error) throw error;
+    void loadReactions((data as Message[]).map((m) => m.id));
     return (data as Message[]).reverse();
   }, [conversationId]);
 

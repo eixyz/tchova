@@ -4,6 +4,7 @@ import { ArrowDown, ArrowLeft, LoaderCircle, MessageCircle, Upload } from 'lucid
 import { useMe } from '../auth/AuthProvider';
 import { useChat } from '../chat/ChatProvider';
 import { useMessages } from '../chat/useMessages';
+import { react } from '../chat/reactions';
 import { useTyping } from '../chat/useTyping';
 import { MAX_ATTACHMENT_BYTES } from '../lib/config';
 import { conversationName, displayName, formatBytes, formatDayLabel, formatLastSeen, isSameDay, otherMember } from '../lib/format';
@@ -14,6 +15,7 @@ import { ConversationInfo } from './ConversationInfo';
 import { MessageBubble } from './MessageBubble';
 import { ConfirmModal } from './Modal';
 import { useToast } from './Toast';
+import { errorMessage } from '../lib/errors';
 import { ReportDialog } from './SafetyDialogs';
 import { NewGameDialog } from '../games/NewGameDialog';
 
@@ -64,6 +66,10 @@ function ChatRoom({ conv }: { conv: Conversation }) {
 
   const scroller = useRef<HTMLDivElement>(null);
   const membersById = useMemo(() => new Map(conv.members.map((m) => [m.user_id, m])), [conv.members]);
+  const nameOf = useCallback(
+    (id: string) => (id === me ? 'You' : displayName(membersById.get(id)?.profile).split(' ')[0]),
+    [me, membersById],
+  );
   // Where "New messages" goes: my read position when the chat was opened.
   const [readMarker] = useState(() => membersById.get(me)?.last_read_at ?? null);
 
@@ -149,6 +155,11 @@ function ChatRoom({ conv }: { conv: Conversation }) {
   const onEdit = useCallback((m: Message) => { setReplyTo(null); setEditing(m); setSelectedId(null); }, []);
   const onDelete = useCallback((m: Message) => { setToDelete(m); setSelectedId(null); }, []);
   const onReport = useCallback((m: Message) => { setReporting(m); setSelectedId(null); }, []);
+  const onReact = useCallback(async (messageId: string, emoji: string) => {
+    setSelectedId(null);
+    const err = await react(messageId, me, emoji);
+    if (err) toast(errorMessage(err));
+  }, [me, toast]);
   const onCopy = useCallback((text: string) => {
     navigator.clipboard.writeText(text).then(() => toast('Copied', 'success'), () => toast('Could not copy'));
     setSelectedId(null);
@@ -294,6 +305,9 @@ function ChatRoom({ conv }: { conv: Conversation }) {
                       onJump={jumpTo}
                       onCopy={onCopy}
                       onReport={onReport}
+                      onReact={onReact}
+                      me={me}
+                      nameOf={nameOf}
                       hiddenByBlock={conv.is_group && !!m.sender_id && blocked.has(m.sender_id)}
                     />
                   </div>

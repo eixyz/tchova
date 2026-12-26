@@ -9,6 +9,7 @@ import { registerNativePush } from '../lib/nativePush';
 import { conversationName, displayName, messagePreview } from '../lib/format';
 import type { Conversation, Game, Member, Message } from '../lib/types';
 import { putGame, refreshGames } from '../games/store';
+import { setReactions, type Reaction } from './reactions';
 
 export type MessageEvent =
   | { type: 'new' | 'updated'; message: Message }
@@ -252,6 +253,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       .on('broadcast', { event: 'read' }, ({ payload }) => onRead(payload as Parameters<typeof onRead>[0]))
       .on('broadcast', { event: 'conversation_changed' }, () => scheduleRefresh())
       .on('broadcast', { event: 'game_updated' }, ({ payload }) => putGame(payload as Game))
+      .on('broadcast', { event: 'reaction_changed' }, ({ payload }) => {
+        const p = payload as { message_id: string; reactions: Reaction[] };
+        setReactions(p.message_id, p.reactions);
+      })
       .subscribe((status, err) => {
         if (status !== 'SUBSCRIBED') {
           if (!closing) console.warn(`[realtime] user feed: ${status}`, err?.message ?? '');
