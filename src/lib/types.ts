@@ -48,6 +48,24 @@ export type Game = import('../games/logic').GameState & {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  match_id: string | null;
+  match_no: number | null;
+};
+
+/** "Best of 3/5": games linked by match_id; the database starts the next game. */
+export type Match = {
+  id: string;
+  conversation_id: string;
+  kind: 'tictactoe' | 'connect4' | 'dots';
+  players: string[];
+  best_of: number;
+  target: number;
+  wins: number[];
+  games_played: number;
+  status: 'active' | 'finished';
+  winner: string | null;
+  created_at: string;
+  finished_at: string | null;
 };
 
 /** A message on this device that the server has not confirmed yet. */

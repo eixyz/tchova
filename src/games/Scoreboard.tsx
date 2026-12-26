@@ -1,18 +1,40 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Trophy } from 'lucide-react';
+import { ChevronDown, ChevronUp, Trophy } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import type { Conversation } from '../lib/types';
+import type { Conversation, Game } from '../lib/types';
+import { displayName } from '../lib/format';
+import { GameCard } from './GameCard';
+import { putGame } from './store';
 import { useMe } from '../auth/AuthProvider';
 import { Avatar } from '../components/Avatar';
 import { GAMES, type GameKind } from './logic';
 
 type Row = { user_id: string; kind: GameKind; played: number; wins: number; draws: number; losses: number; points: number };
 
-/** Points per person in this chat: win 3, draw 1, loss 0. */
+/** Scores and past games of a chat, as two tabs. */
 export function Scoreboard({ conv }: { conv: Conversation }) {
+  const [tab, setTab] = useState<'scores' | 'history'>('scores');
+  return (
+    <div>
+      <div className="mb-3 flex gap-1 rounded-full bg-zinc-100 p-1 text-sm dark:bg-zinc-800" role="tablist">
+        {([['scores', 'Scores'], ['history', 'Past games']] as const).map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+            className={`flex-1 rounded-full px-3 py-1 font-medium ${tab === k ? 'bg-white shadow-sm dark:bg-zinc-950' : 'text-zinc-500'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'scores' ? <ScoreTable conv={conv} /> : <GameHistory conv={conv} />}
+    </div>
+  );
+}
+
+/** Points per person in this chat: win 3, draw 1, loss 0. */
+function ScoreTable({ conv }: { conv: Conversation }) {
   const { id: me } = useMe();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [kind, setKind] = useState<GameKind | 'all'>('all');
+  const [matchWins, setMatchWins] = useState<Record<string, { matches: number; won: number }>>({});
 
   useEffect(() => {
     supabase.rpc('game_scores', { conv: conv.id }).then(({ data, error }) => {
@@ -20,6 +42,10 @@ export function Scoreboard({ conv }: { conv: Conversation }) {
       setRows(((data ?? []) as Row[]).map((r) => ({
         ...r, played: +r.played, wins: +r.wins, draws: +r.draws, losses: +r.losses, points: +r.points,
       })));
+    });
+    supabase.rpc('match_scores', { conv: conv.id }).then(({ data }) => {
+      const rows = (data ?? []) as { user_id: string; matches: number; match_wins: number }[];
+      setMatchWins(Object.fromEntries(rows.map((r) => [r.user_id, { matches: +r.matches, won: +r.match_wins }])));
     });
   }, [conv.id]);
 
@@ -72,7 +98,10 @@ export function Scoreboard({ conv }: { conv: Conversation }) {
               <Avatar name={p?.display_name ?? '?'} seed={r.user_id} path={p?.avatar_path} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{r.user_id === me ? 'You' : p?.display_name ?? 'Former member'}</span>
-                <span className="block text-xs text-zinc-500">{r.wins} won · {r.draws} drawn · {r.losses} lost</span>
+                <span className="block text-xs text-zinc-500">
+                  {r.wins} won · {r.draws} drawn · {r.losses} lost
+                  {kind === 'all' && matchWins[r.user_id]?.matches ? ` · 🏆 ${matchWins[r.user_id].won} of ${matchWins[r.user_id].matches} matches` : ''}
+                </span>
               </span>
               <span className="text-right">
                 <span className="block text-lg leading-none font-bold tabular-nums">{r.points}</span>
@@ -83,6 +112,76 @@ export function Scoreboard({ conv }: { conv: Conversation }) {
         })}
       </ol>
       <p className="mt-1.5 text-xs text-zinc-500">Win 3 points · draw 1 · loss 0</p>
+    </div>
+  );
+}
+
+/** Every game in this chat, newest first. Tap one to see its board. */
+function GameHistory({ conv }: { conv: Conversation }) {
+  const { id: me } = useMe();
+  const [games, setGames] = useState<Game[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [limit, setLimit] = useState(20);
+
+  useEffect(() => {
+    supabase.from('games').select('*').eq('conversation_id', conv.id)
+      .order('created_at', { ascending: false }).limit(limit + 1)
+      .then(({ data, error }) => {
+        if (error) return console.error(error);
+        (data as Game[]).forEach(putGame);
+        setGames(data as Game[]);
+      });
+  }, [conv.id, limit]);
+
+  const name = (id: string) => (id === me ? 'You' : displayName(conv.members.find((m) => m.user_id === id)?.profile).split(' ')[0]);
+  const result = (g: Game) => {
+    if (g.status === 'active') return 'In progress';
+    if (g.ended === 'resign') return `${name(g.resigned_by ?? '')} gave up`;
+    if (g.ended === 'draw') return 'Draw';
+    if (g.kind === 'word' && g.winners[0] !== g.players[0]) return g.winners.includes(me) ? 'You found the word' : 'Word found';
+    return g.winners[0] === me ? 'You won' : `${name(g.winners[0] ?? '')} won`;
+  };
+
+  if (games === null) return <p className="px-1 text-sm text-zinc-500">Loading…</p>;
+  if (games.length === 0) return <p className="rounded-xl bg-zinc-50 px-4 py-3 text-center text-sm text-zinc-500 dark:bg-zinc-900">No games in this chat yet.</p>;
+
+  return (
+    <div>
+      <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+        {games.slice(0, limit).map((g) => {
+          const info = GAMES.find((x) => x.kind === g.kind)!;
+          const isOpen = open === g.id;
+          const won = g.status === 'finished' && g.ended !== 'draw' && g.winners.includes(me);
+          return (
+            <li key={g.id}>
+              <button onClick={() => setOpen(isOpen ? null : g.id)} aria-expanded={isOpen}
+                className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-zinc-50 dark:hover:bg-zinc-900">
+                <span className="text-lg" aria-hidden>{info.emoji}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">
+                    {info.title}{g.match_no ? ` · match game ${g.match_no}` : ''}
+                  </span>
+                  <span className="block truncate text-xs text-zinc-500">
+                    {g.players.map(name).join(', ')} · {new Date(g.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                  </span>
+                </span>
+                <span className={`shrink-0 text-xs font-semibold ${won ? 'text-brand-700 dark:text-brand-400' : g.status === 'active' ? 'text-accent-500' : 'text-zinc-500'}`}>{result(g)}</span>
+                {isOpen ? <ChevronUp className="size-4 text-zinc-400" /> : <ChevronDown className="size-4 text-zinc-400" />}
+              </button>
+              {isOpen && (
+                <div className="flex justify-center px-2 pb-3">
+                  <GameCard gameId={g.id} conversationId={conv.id} expanded />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {games.length > limit && (
+        <button className="mt-2 w-full text-center text-sm font-medium text-brand-700 hover:underline dark:text-brand-400" onClick={() => setLimit((n) => n + 20)}>
+          Show older games
+        </button>
+      )}
     </div>
   );
 }

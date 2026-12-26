@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Flag, LoaderCircle, RotateCcw, Trophy } from 'lucide-react';
+import { ChevronDown, ChevronUp, Flag, LoaderCircle, RotateCcw, Trophy } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { errorMessage } from '../lib/errors';
 import { useMe } from '../auth/AuthProvider';
@@ -10,11 +10,12 @@ import { ConfirmModal, Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
 import { Board, PlayerToken } from './Boards';
 import { applyLocal, GAMES } from './logic';
-import { putGame, useGame } from './store';
+import { putGame, useGame, useMatch } from './store';
 import { Scoreboard } from './Scoreboard';
 import { NewGameDialog } from './NewGameDialog';
 
-export function GameCard({ gameId, conversationId }: { gameId: string; conversationId: string }) {
+/** expanded: always show the board (game history). Otherwise finished games fold into one line. */
+export function GameCard({ gameId, conversationId, expanded = false }: { gameId: string; conversationId: string; expanded?: boolean }) {
   const { id: me } = useMe();
   const { conversations } = useChat();
   const toast = useToast();
@@ -24,6 +25,8 @@ export function GameCard({ gameId, conversationId }: { gameId: string; conversat
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<null | 'resign' | 'scores' | 'rematch'>(null);
   const [myWord, setMyWord] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const match = useMatch(game?.match_id);
 
   // Our own move shows at once; the server's version replaces it when it arrives.
   useEffect(() => { setOptimistic(null); }, [game?.updated_at]);
@@ -82,15 +85,98 @@ export function GameCard({ gameId, conversationId }: { gameId: string; conversat
   }
   const highlight = active ? canMove : g.winners.includes(me) && g.ended !== 'draw';
 
+  // Match: "Best of 3 · Game 2" and the running score.
+  const matchLabel = match ? `Best of ${match.best_of} · Game ${g.match_no ?? 1}` : null;
+  const matchScore = match ? match.players.map((p, i) => `${name(p)} ${match.wins[i]}`).join(' – ') : null;
+  const lastOfMatch = !!match && match.status === 'finished' && (g.match_no ?? 0) === match.games_played;
+  const matchResult = !lastOfMatch || !match ? null
+    : match.winner ? `🏆 ${match.winner === me ? 'You win' : `${name(match.winner)} wins`} the match ${[...match.wins].sort((a, b) => b - a).join('–')}`
+    : 'The match is a draw';
+  const nextInMatch = !active && !!match && match.status === 'active';
+  const full = active || open || expanded;
+
+  const rematchButton = !active && meIdx >= 0 && !nextInMatch && (
+    <button className="inline-flex shrink-0 items-center gap-1 rounded-md bg-brand-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-800" onClick={(e) => { e.stopPropagation(); setDialog('rematch'); }}>
+      <RotateCcw className="size-3.5" /> Play again
+    </button>
+  );
+
+  const dialogs = (
+    <div onClick={(e) => e.stopPropagation()}>
+      {dialog === 'resign' && (
+        <ConfirmModal
+          title="Give up?"
+          text={g.kind === 'word' && meIdx > 0 && g.players.length > 2
+            ? 'The game ends for everyone and the word chooser wins.'
+            : 'The game ends and counts as a loss for you.'}
+          confirmLabel="Give up"
+          danger
+          onConfirm={async () => {
+            const { error } = await supabase.rpc('game_resign', { game: g.id });
+            if (error) toast(errorMessage(error));
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'scores' && (
+        <Modal title="Games in this chat" onClose={() => setDialog(null)}>
+          <Scoreboard conv={conv} />
+        </Modal>
+      )}
+      {dialog === 'rematch' && (
+        <NewGameDialog
+          conv={conv}
+          initial={{ kind: g.kind, opponents: g.players.filter((p) => p !== me), size: g.size ?? undefined, bestOf: match?.best_of }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+    </div>
+  );
+
+  // Finished: one line with the result. "View" opens the final board.
+  if (!full) {
+    return (
+      <div className="flex w-[min(18rem,calc(100vw-6rem))] items-center gap-2 text-zinc-900 dark:text-zinc-100">
+        <span className="text-xl" aria-hidden>{info.emoji}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{info.title}</span>
+          <span className={`block truncate text-xs ${highlight ? 'font-semibold text-brand-700 dark:text-brand-400' : 'text-zinc-500'}`}>{matchResult ?? status}</span>
+          {matchScore && <span className="block truncate text-[11px] text-zinc-500">Game {g.match_no} · {matchScore}</span>}
+        </span>
+        <button className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-label="Show the final board">
+          View <ChevronDown className="size-3.5" />
+        </button>
+        {!active && meIdx >= 0 && !nextInMatch && (
+          <button className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white hover:bg-brand-800"
+            onClick={(e) => { e.stopPropagation(); setDialog('rematch'); }} title="Play again" aria-label="Play again">
+            <RotateCcw className="size-4" />
+          </button>
+        )}
+        {dialogs}
+      </div>
+    );
+  }
+
   return (
     <div className="w-[min(18rem,calc(100vw-6rem))] text-zinc-900 dark:text-zinc-100">
       <div className="flex items-center gap-2 px-1 pb-2">
         <span className="text-lg" aria-hidden>{info.emoji}</span>
         <span className="flex-1 font-semibold">{info.title}</span>
-        <button className="icon-btn size-7" onClick={(e) => { e.stopPropagation(); setDialog('scores'); }} title="Scores" aria-label="Scores">
+        {!active && open && !expanded && (
+          <button className="icon-btn size-7" onClick={(e) => { e.stopPropagation(); setOpen(false); }} title="Fold" aria-label="Fold">
+            <ChevronUp className="size-4" />
+          </button>
+        )}
+        <button className="icon-btn size-7" onClick={(e) => { e.stopPropagation(); setDialog('scores'); }} title="Scores and past games" aria-label="Scores and past games">
           <Trophy className="size-4" />
         </button>
       </div>
+      {matchLabel && (
+        <p className="-mt-1 mb-2 px-1 text-xs text-zinc-500">
+          {matchLabel} · <span className="font-semibold text-zinc-700 dark:text-zinc-300">{matchScore}</span>
+        </p>
+      )}
 
       <div className="mb-2 flex flex-wrap gap-1.5 px-1">
         {g.players.map((p, i) => (
@@ -122,45 +208,15 @@ export function GameCard({ gameId, conversationId }: { gameId: string; conversat
             <Flag className="size-3.5" /> Give up
           </button>
         )}
-        {!active && meIdx >= 0 && (
-          <button className="inline-flex items-center gap-1 rounded-md bg-brand-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-800" onClick={() => setDialog('rematch')}>
-            <RotateCcw className="size-3.5" /> Play again
-          </button>
-        )}
+        {nextInMatch && <span className="text-xs text-zinc-500">Next game below ↓</span>}
+        {rematchButton}
       </div>
+      {matchResult && <p className="mt-1 px-1 text-sm font-semibold text-brand-800 dark:text-accent-300">{matchResult}</p>}
       {g.kind === 'word' && !active && g.word && (
         <p className="mt-1 px-1 text-xs text-zinc-500">The word was <b className="font-mono tracking-wider">{g.word}</b></p>
       )}
 
-      <div onClick={(e) => e.stopPropagation()}>
-      {dialog === 'resign' && (
-        <ConfirmModal
-          title="Give up?"
-          text={g.kind === 'word' && meIdx > 0 && g.players.length > 2
-            ? 'The game ends for everyone and the word chooser wins.'
-            : 'The game ends and counts as a loss for you.'}
-          confirmLabel="Give up"
-          danger
-          onConfirm={async () => {
-            const { error } = await supabase.rpc('game_resign', { game: g.id });
-            if (error) toast(errorMessage(error));
-          }}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog === 'scores' && (
-        <Modal title="Scores in this chat" onClose={() => setDialog(null)}>
-          <Scoreboard conv={conv} />
-        </Modal>
-      )}
-      {dialog === 'rematch' && (
-        <NewGameDialog
-          conv={conv}
-          initial={{ kind: g.kind, opponents: g.players.filter((p) => p !== me), size: g.size ?? undefined }}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      </div>
+      {dialogs}
     </div>
   );
 }

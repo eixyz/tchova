@@ -2,7 +2,7 @@
 // user's private channel ("game_updated", see ChatProvider) and land here.
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '../lib/supabase';
-import type { Game } from '../lib/types';
+import type { Game, Match } from '../lib/types';
 
 const games = new Map<string, Game>();
 const listeners = new Set<() => void>();
@@ -18,7 +18,23 @@ export function putGame(g: Game) {
   const old = games.get(g.id);
   if (old && old.updated_at > g.updated_at) return;
   games.set(g.id, g);
+  // A game of a match changed: the match score may have too.
+  if (g.match_id && (!old || old.status !== g.status || !matches.has(g.match_id))) loadMatch(g.match_id);
   emit();
+}
+
+const matches = new Map<string, Match>();
+
+export async function loadMatch(id: string) {
+  const { data } = await supabase.from('game_matches').select('*').eq('id', id).maybeSingle();
+  if (data) { matches.set(id, data as Match); emit(); }
+}
+
+export function useMatch(id: string | null | undefined): Match | undefined {
+  return useSyncExternalStore(
+    (l) => { listeners.add(l); return () => { listeners.delete(l); }; },
+    () => (id ? matches.get(id) : undefined),
+  );
 }
 
 /** Fetch games we do not have yet, a few at a time. */

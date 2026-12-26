@@ -16,7 +16,7 @@ const MAX_OPPONENTS: Record<GameKind, number> = { tictactoe: 1, connect4: 1, dot
 export function NewGameDialog({ conv, onClose, initial }: {
   conv: Conversation;
   onClose: () => void;
-  initial?: { kind: GameKind; opponents: string[]; size?: number };
+  initial?: { kind: GameKind; opponents: string[]; size?: number; bestOf?: number };
 }) {
   const { id: me } = useMe();
   const { blocked } = useChat();
@@ -30,6 +30,7 @@ export function NewGameDialog({ conv, onClose, initial }: {
   const [showWord, setShowWord] = useState(false);
   const [size, setSize] = useState<number>(initial?.size ?? 0);
   const [busy, setBusy] = useState(false);
+  const [bestOf, setBestOf] = useState<number>(initial?.bestOf ?? 1);
 
   const max = kind ? MAX_OPPONENTS[kind] : 1;
   const picked = chosen.slice(0, max);
@@ -46,13 +47,16 @@ export function NewGameDialog({ conv, onClose, initial }: {
   async function start() {
     if (!ready) return;
     setBusy(true);
-    const { error } = await supabase.rpc('create_game', {
-      conv: conv.id,
-      game_kind: kind,
-      opponents: picked,
-      secret_word: kind === 'word' ? cleaned : null,
-      grid: kind === 'dots' && size ? size : null,
-    });
+    const grid = kind === 'dots' && size ? size : null;
+    const { error } = kind !== 'word' && bestOf > 1
+      ? await supabase.rpc('create_match', { conv: conv.id, game_kind: kind, opponents: picked, best_of: bestOf, grid })
+      : await supabase.rpc('create_game', {
+        conv: conv.id,
+        game_kind: kind,
+        opponents: picked,
+        secret_word: kind === 'word' ? cleaned : null,
+        grid,
+      });
     setBusy(false);
     if (error) return toast(errorMessage(error));
     onClose();
@@ -95,7 +99,7 @@ export function NewGameDialog({ conv, onClose, initial }: {
       footer={(
         <>
           {!initial && <button className="btn-secondary mr-auto" onClick={() => setKind(null)}><ArrowLeft className="size-4" /> Back</button>}
-          <button className="btn-primary" disabled={!ready || busy} onClick={start}>Start game</button>
+          <button className="btn-primary" disabled={!ready || busy} onClick={start}>{kind !== 'word' && bestOf > 1 ? 'Start match' : 'Start game'}</button>
         </>
       )}
     >
@@ -147,6 +151,25 @@ export function NewGameDialog({ conv, onClose, initial }: {
               );
             })}
           </div>
+        </div>
+      )}
+
+      {kind !== 'word' && (
+        <div className="mt-4">
+          <p className="label">How long?</p>
+          <div className="flex gap-2" role="radiogroup">
+            {[[1, 'One game'], [3, 'Best of 3'], [5, 'Best of 5']].map(([n, label]) => (
+              <button key={n} role="radio" aria-checked={bestOf === n} onClick={() => setBestOf(n as number)}
+                className={`flex-1 rounded-lg border px-2 py-2 text-sm font-medium ${bestOf === n ? 'border-brand-600 bg-brand-50 text-brand-800 dark:bg-brand-950 dark:text-brand-200' : 'border-zinc-200 dark:border-zinc-800'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {bestOf > 1 && (
+            <p className="mt-1 text-xs text-zinc-500">
+              First to {Math.floor(bestOf / 2) + 1} wins takes the match. The next game starts by itself and you take turns going first.
+            </p>
+          )}
         </div>
       )}
 

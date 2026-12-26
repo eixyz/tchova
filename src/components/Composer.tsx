@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, FileText, Gamepad2, Paperclip, Pencil, Reply, SendHorizontal, X } from 'lucide-react';
+import { Check, FileText, Gamepad2, Paperclip, Pencil, Reply, SendHorizontal, Smile, X } from 'lucide-react';
 import { MAX_ATTACHMENT_BYTES, MAX_MESSAGE_LENGTH } from '../lib/config';
 import { formatBytes, isImage, messagePreview } from '../lib/format';
 import type { Message } from '../lib/types';
 import { useToast } from './Toast';
+import { EmojiPicker } from './EmojiPicker';
 
 // Unsent text per chat, kept while switching between chats.
 const drafts = new Map<string, string>();
@@ -31,6 +32,24 @@ export function Composer(p: Props) {
   const area = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const toast = useToast();
+  const [emojiOpen, setEmojiOpen] = useState(false);
+
+  /** Put the emoji where the cursor is (or at the end). */
+  function insertEmoji(e: string) {
+    const el = area.current;
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? text.length;
+    const next = text.slice(0, start) + e + text.slice(end);
+    setText(next);
+    if (!p.editing) drafts.set(p.conversationId, next);
+    requestAnimationFrame(() => {
+      if (!el) return;
+      const pos = start + e.length;
+      el.setSelectionRange(pos, pos);
+      // On phones keep the keyboard down while picking several.
+      if (window.matchMedia('(pointer: fine)').matches) el.focus();
+    });
+  }
 
   // Switching into / out of edit mode swaps the text.
   useEffect(() => {
@@ -123,6 +142,8 @@ export function Composer(p: Props) {
         </div>
       )}
 
+      {emojiOpen && <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />}
+
       <div className="flex items-end gap-1.5">
         {!p.editing && (
           <>
@@ -174,8 +195,17 @@ export function Composer(p: Props) {
                 pickFile(f);
               }
             }}
-            className="scroll-thin block w-full resize-none rounded-2xl border border-transparent bg-zinc-100 px-4 py-2.5 text-[15px] leading-snug placeholder:text-zinc-500 focus:border-brand-500 focus:bg-white focus:outline-none dark:bg-zinc-900 dark:focus:bg-zinc-900"
+            onFocus={() => { if (!window.matchMedia('(pointer: fine)').matches) setEmojiOpen(false); }}
+            className="scroll-thin block w-full resize-none rounded-2xl border border-transparent bg-zinc-100 py-2.5 pr-10 pl-4 text-[15px] leading-snug placeholder:text-zinc-500 focus:border-brand-500 focus:bg-white focus:outline-none dark:bg-zinc-900 dark:focus:bg-zinc-900"
           />
+          <button
+            type="button"
+            className={`icon-btn absolute right-1 bottom-1 size-8 ${emojiOpen ? 'text-brand-700 dark:text-brand-400' : ''}`}
+            onClick={() => setEmojiOpen((v) => !v)}
+            aria-label="Emoji" aria-expanded={emojiOpen} title="Emoji"
+          >
+            <Smile className="size-5" />
+          </button>
           {text.length > MAX_MESSAGE_LENGTH - 200 && (
             <span className={`absolute right-3 -top-5 text-xs ${tooLong ? 'text-red-600' : 'text-zinc-500'}`}>
               {text.length}/{MAX_MESSAGE_LENGTH}
