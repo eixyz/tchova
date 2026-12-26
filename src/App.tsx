@@ -17,12 +17,15 @@ import { PendingPage } from './pages/PendingPage';
 import { APP_NAME } from './lib/config';
 import { NativeBridge } from './components/NativeBridge';
 import { Logo } from './components/Logo';
+import { tr, useLang } from './lib/i18n';
 
 export function App() {
+  const lang = useLang();
   return (
     <ToastProvider>
       <AuthProvider>
-        <BrowserRouter>
+        {/* A new language redraws every screen. */}
+        <BrowserRouter key={lang}>
           <NativeBridge />
           <Routes>
             <Route path="/login" element={<SignedOutOnly><AuthPage /></SignedOutOnly>} />
@@ -54,7 +57,7 @@ function JoinRedirect() {
 function Splash() {
   return (
     <div className="flex h-full items-center justify-center">
-      <LoaderCircle className="size-6 animate-spin text-zinc-400" aria-label="Loading" />
+      <LoaderCircle className="size-6 animate-spin text-zinc-400" aria-label={tr('Loading')} />
     </div>
   );
 }
@@ -96,7 +99,7 @@ function NoChatSelected() {
     <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-zinc-50 text-center dark:bg-zinc-900/40">
       <Logo className="size-16" />
       <h2 className="text-lg font-semibold">{APP_NAME}</h2>
-      <p className="max-w-xs text-sm text-zinc-500">Pick a conversation on the left, or start a new one.</p>
+      <p className="max-w-xs text-sm text-zinc-500">{tr('Pick a conversation on the left, or start a new one.')}</p>
     </div>
   );
 }

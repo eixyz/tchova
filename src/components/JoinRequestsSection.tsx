@@ -3,6 +3,7 @@ import { Check, LoaderCircle, UserPlus, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { errorMessage } from '../lib/errors';
 import { useToast } from './Toast';
+import { tr } from '../lib/i18n';
 
 type Request = { id: string; username: string; display_name: string; email: string; email_confirmed: boolean; created_at: string };
 
@@ -27,7 +28,7 @@ export function JoinRequestsSection() {
     setBusy(null);
     setDeclining(null);
     if (error) return toast(errorMessage(error));
-    toast(approve ? `${r.display_name} can now use the app` : 'Request declined and account deleted', 'success');
+    toast(approve ? tr('{0} can now use the app', r.display_name) : tr('Request declined and account deleted'), 'success');
     load();
   }
 
@@ -36,35 +37,35 @@ export function JoinRequestsSection() {
       <div className="mb-3 flex items-center gap-2">
         <UserPlus className="size-4 text-brand-700 dark:text-brand-300" />
         <h3 className="flex-1 font-semibold">
-          Requests to join {!!requests?.length && <span className="ml-1 rounded-full bg-brand-700 px-2 py-0.5 text-xs text-white">{requests.length}</span>}
+          {tr('Requests to join')}{' '}{!!requests?.length && <span className="ml-1 rounded-full bg-brand-700 px-2 py-0.5 text-xs text-white">{requests.length}</span>}
         </h3>
       </div>
       {requests === null ? (
         <LoaderCircle className="mx-auto size-5 animate-spin text-zinc-400" />
       ) : requests.length === 0 ? (
-        <p className="text-sm text-zinc-500">Nobody is waiting.</p>
+        <p className="text-sm text-zinc-500">{tr('Nobody is waiting.')}</p>
       ) : (
         <ul className="space-y-2">
           {requests.map((r) => (
             <li key={r.id} className="rounded-xl bg-brand-50/70 p-3 text-sm dark:bg-brand-950/40">
               <p className="font-semibold">{r.display_name} <span className="font-normal text-zinc-500">@{r.username}</span></p>
               <p className="text-xs text-zinc-500 break-all">
-                {r.email} · {r.email_confirmed ? 'email confirmed' : 'email not confirmed yet'} · {new Date(r.created_at).toLocaleString()}
+                {r.email} · {r.email_confirmed ? tr('email confirmed') : tr('email not confirmed yet')} · {new Date(r.created_at).toLocaleString()}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {declining === r.id ? (
                   <>
-                    <span className="self-center text-xs text-zinc-600 dark:text-zinc-400">Delete this account?</span>
-                    <button className="btn-secondary !py-1 text-red-600" disabled={busy === r.id} onClick={() => review(r, false)}>Yes, decline</button>
-                    <button className="btn-secondary !py-1" onClick={() => setDeclining(null)}>Cancel</button>
+                    <span className="self-center text-xs text-zinc-600 dark:text-zinc-400">{tr('Delete this account?')}</span>
+                    <button className="btn-secondary !py-1 text-red-600" disabled={busy === r.id} onClick={() => review(r, false)}>{tr('Yes, decline')}</button>
+                    <button className="btn-secondary !py-1" onClick={() => setDeclining(null)}>{tr('Cancel')}</button>
                   </>
                 ) : (
                   <>
                     <button className="btn-primary !py-1" disabled={busy === r.id} onClick={() => review(r, true)}>
-                      {busy === r.id ? <LoaderCircle className="size-4 animate-spin" /> : <Check className="size-4" />} Approve
+                      {busy === r.id ? <LoaderCircle className="size-4 animate-spin" /> : <Check className="size-4" />}{' '}{tr('Approve')}
                     </button>
                     <button className="btn-secondary !py-1" disabled={busy === r.id} onClick={() => setDeclining(r.id)}>
-                      <X className="size-4" /> Decline
+                      <X className="size-4" />{' '}{tr('Decline')}
                     </button>
                   </>
                 )}

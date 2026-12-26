@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { CircleAlert, CircleCheck, X } from 'lucide-react';
+import { tr } from '../lib/i18n';
 
 type Toast = { id: number; text: string; kind: 'error' | 'success' };
 type ToastFn = (text: string, kind?: Toast['kind']) => void;
@@ -37,7 +38,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               ? <CircleAlert className="mt-0.5 size-4 shrink-0 text-red-400 dark:text-red-600" />
               : <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-400 dark:text-emerald-600" />}
             <span className="flex-1">{t.text}</span>
-            <button onClick={() => dismiss(t.id)} className="-mr-1 opacity-60 hover:opacity-100" aria-label="Dismiss">
+            <button onClick={() => dismiss(t.id)} className="-mr-1 opacity-60 hover:opacity-100" aria-label={tr('Dismiss')}>
               <X className="size-4" />
             </button>
           </div>

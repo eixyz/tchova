@@ -55,7 +55,7 @@ async function draw(g) {
   for (const [u, m] of [[p1, 0], [p2, 1], [p1, 2], [p2, 4], [p1, 3], [p2, 5], [p1, 7], [p2, 6], [p1, 8]]) await move(u, g.id, m);
 }
 
-await errs(a.c.rpc('create_match', { conv: dm, game_kind: 'word', opponents: [b.id], best_of: 3 }), /tic-tac-toe/, 'no matches for word games');
+await errs(a.c.rpc('create_match', { conv: dm, game_kind: 'word', opponents: [b.id], best_of: 3 }), /no matches/, 'no matches for word games');
 await errs(a.c.rpc('create_match', { conv: dm, game_kind: 'tictactoe', opponents: [b.id], best_of: 4 }), /best of 3/, 'only best of 3 or 5');
 await errs(c.c.rpc('create_match', { conv: dm, game_kind: 'tictactoe', opponents: [b.id], best_of: 3 }), /./, 'outsider cannot start a match');
 

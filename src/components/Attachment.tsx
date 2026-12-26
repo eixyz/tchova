@@ -5,6 +5,7 @@ import { Download, FileText, X } from 'lucide-react';
 import { attachmentBlob, isPastServerKeep, signedAttachmentUrl } from '../lib/storage';
 import { formatBytes, isImage } from '../lib/format';
 import type { LocalMessage } from '../lib/types';
+import { tr } from '../lib/i18n';
 
 const native = Capacitor.isNativePlatform();
 
@@ -57,7 +58,7 @@ export function Attachment({ m, mine }: { m: LocalMessage; mine: boolean }) {
           type="button"
           onClick={(e) => { e.stopPropagation(); if (state === 'ok') setBig(true); }}
           className="block overflow-hidden rounded-xl"
-          aria-label={`Open image ${m.attachment_name ?? ''}`}
+          aria-label={tr('Open image {0}', m.attachment_name ?? '')}
         >
           {url && state === 'ok' && (
             <img
@@ -71,21 +72,21 @@ export function Attachment({ m, mine }: { m: LocalMessage; mine: boolean }) {
           {placeholder && (
             // Holds the space while the image loads, so the bubble doesn't jump.
             <span className={`flex h-48 w-64 max-w-full items-center justify-center px-4 text-center text-xs ${state === 'loading' || state === 'ok' ? 'animate-pulse' : ''} ${mine ? 'bg-brand-800 text-white/80' : 'bg-zinc-200 text-zinc-500 dark:bg-zinc-700 dark:text-zinc-300'}`}>
-              {state === 'expired' ? 'Photo no longer available (older than 30 days)' : state === 'failed' ? 'Image unavailable' : ''}
+              {state === 'expired' ? tr('Photo no longer available (older than 30 days)') : state === 'failed' ? tr('Image unavailable') : ''}
             </span>
           )}
         </button>
         {big && url && createPortal(
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-2" onClick={() => setBig(false)} role="dialog" aria-label="Photo">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-2" onClick={() => setBig(false)} role="dialog" aria-label={tr('Photo')}>
             <img src={url} alt={m.attachment_name ?? ''} className="max-h-full max-w-full object-contain" />
             <div className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 flex gap-2">
               {!native && (
                 <a href={url} download={m.attachment_name ?? true} onClick={(e) => e.stopPropagation()}
-                  className="flex size-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25" aria-label="Save photo">
+                  className="flex size-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25" aria-label={tr('Save photo')}>
                   <Download className="size-5" />
                 </a>
               )}
-              <button className="flex size-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25" aria-label="Close">
+              <button className="flex size-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25" aria-label={tr('Close')}>
                 <X className="size-5" />
               </button>
             </div>
@@ -128,7 +129,7 @@ export function Attachment({ m, mine }: { m: LocalMessage; mine: boolean }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{m.attachment_name}</span>
         <span className={`block text-xs ${mine ? 'text-white/75' : 'text-zinc-500'}`}>
-          {state === 'expired' ? 'No longer available (older than 30 days)' : state === 'failed' ? 'Unavailable' : formatBytes(m.attachment_size)}
+          {state === 'expired' ? tr('No longer available (older than 30 days)') : state === 'failed' ? tr('Unavailable') : formatBytes(m.attachment_size)}
         </span>
       </span>
       {!gone && <Download className="size-4 shrink-0 opacity-70" />}

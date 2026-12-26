@@ -6,6 +6,7 @@ import { APP_NAME } from '../lib/config';
 import { SITE_URL } from '../lib/platform';
 import { errorMessage } from '../lib/errors';
 import { Logo } from '../components/Logo';
+import { tr } from '../lib/i18n';
 
 type Mode = 'signin' | 'signup' | 'forgot';
 
@@ -42,8 +43,8 @@ export function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       } else if (mode === 'signup') {
-        if (inviteStatus === 'invalid') throw new Error('That invite code does not work. Fix it, or leave it empty to send a request instead.');
-        if (nameStatus !== 'available') throw new Error('Choose an available username first.');
+        if (inviteStatus === 'invalid') throw new Error(tr('That invite code does not work. Fix it, or leave it empty to send a request instead.'));
+        if (nameStatus !== 'available') throw new Error(tr('Choose an available username first.'));
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -61,15 +62,15 @@ export function AuthPage() {
         if (error) throw error;
         if (!data.session) {
           setNotice(invite
-            ? 'Almost there: check your email and click the link to confirm your account.'
-            : 'Almost there: check your email and click the link to confirm your account. Then an admin approves your request, usually within a day.');
+            ? tr('Almost there: check your email and click the link to confirm your account.')
+            : tr('Almost there: check your email and click the link to confirm your account. Then an admin approves your request, usually within a day.'));
         }
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${SITE_URL}/reset-password`,
         });
         if (error) throw error;
-        setNotice('If an account exists for that email, a reset link is on its way.');
+        setNotice(tr('If an account exists for that email, a reset link is on its way.'));
       }
     } catch (err) {
       setError(errorMessage(err));
@@ -85,7 +86,7 @@ export function AuthPage() {
           <Logo className="mx-auto mb-3 size-14 rounded-[22%] shadow-lg shadow-black/20" />
           <h1 className="text-2xl font-bold tracking-tight">{APP_NAME}</h1>
           <p className="mt-1 text-sm text-zinc-500">
-            {mode === 'signup' ? 'Create your account' : mode === 'forgot' ? 'Reset your password' : 'Welcome back'}
+            {mode === 'signup' ? tr('Create your account') : mode === 'forgot' ? tr('Reset your password') : tr('Welcome back')}
           </p>
         </div>
 
@@ -95,10 +96,10 @@ export function AuthPage() {
               <div>
                 {inviter && (
                   <p className="mb-3 rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900 dark:bg-brand-950 dark:text-brand-100">
-                    <b>{inviter}</b> invited you to {APP_NAME} 🎉
+                    <b>{inviter}</b>{' '}{tr('invited you to')}{' '}{APP_NAME} 🎉
                   </p>
                 )}
-                <label className="label" htmlFor="invite">Invite code <span className="font-normal text-zinc-500">(optional)</span></label>
+                <label className="label" htmlFor="invite">{tr('Invite code')}{' '}<span className="font-normal text-zinc-500">{tr('(optional)')}</span></label>
                 <div className="relative">
                   <input
                     id="invite"
@@ -118,15 +119,15 @@ export function AuthPage() {
                 </div>
                 <p className={`mt-1 text-xs ${inviteStatus === 'invalid' ? 'text-red-600' : 'text-zinc-500'}`}>
                   {inviteStatus === 'invalid'
-                    ? 'This code is wrong, used up or paused. Fix it, or clear it to send a request.'
+                    ? tr('This code is wrong, used up or paused. Fix it, or clear it to send a request.')
                     : inviteStatus === 'valid'
-                      ? 'You can start chatting right after confirming your email.'
-                      : `With a friend's code you're in straight away. Without one, an admin approves your account first.`}
+                      ? tr('You can start chatting right after confirming your email.')
+                      : tr('With a friend\'s code you\'re in straight away. Without one, an admin approves your account first.')}
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="label" htmlFor="first-name">First name</label>
+                  <label className="label" htmlFor="first-name">{tr('First name')}</label>
                   <input
                     id="first-name"
                     className="input"
@@ -138,7 +139,7 @@ export function AuthPage() {
                   />
                 </div>
                 <div>
-                  <label className="label" htmlFor="last-name">Last name</label>
+                  <label className="label" htmlFor="last-name">{tr('Last name')}</label>
                   <input
                     id="last-name"
                     className="input"
@@ -151,7 +152,7 @@ export function AuthPage() {
                 </div>
               </div>
               <div>
-                <label className="label" htmlFor="username">Username</label>
+                <label className="label" htmlFor="username">{tr('Username')}</label>
                 <div className="relative">
                   <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-zinc-400">@</span>
                   <input
@@ -172,14 +173,14 @@ export function AuthPage() {
                   </span>
                 </div>
                 <p className={`mt-1 text-xs ${nameStatus === 'taken' ? 'text-red-600' : 'text-zinc-500'}`}>
-                  {nameStatus === 'taken' ? 'That username is taken.' : '3–24 characters: letters, numbers and _'}
+                  {nameStatus === 'taken' ? tr('That username is taken.') : tr('3–24 characters: letters, numbers and _')}
                 </p>
               </div>
             </>
           )}
 
           <div>
-            <label className="label" htmlFor="email">Email</label>
+            <label className="label" htmlFor="email">{tr('Email')}</label>
             <input
               id="email"
               className="input"
@@ -194,10 +195,10 @@ export function AuthPage() {
           {mode !== 'forgot' && (
             <div>
               <div className="flex items-baseline justify-between">
-                <label className="label" htmlFor="password">Password</label>
+                <label className="label" htmlFor="password">{tr('Password')}</label>
                 {mode === 'signin' && (
                   <button type="button" className="text-xs text-brand-700 hover:underline dark:text-brand-400" onClick={() => switchTo('forgot')}>
-                    Forgot password?
+                    {tr('Forgot password?')}
                   </button>
                 )}
               </div>
@@ -211,14 +212,14 @@ export function AuthPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-              {mode === 'signup' && <p className="mt-1 text-xs text-zinc-500">At least 8 characters.</p>}
+              {mode === 'signup' && <p className="mt-1 text-xs text-zinc-500">{tr('At least 8 characters.')}</p>}
             </div>
           )}
 
           {mode === 'signup' && (
             <p className="text-xs text-zinc-500">
-              By creating an account you confirm you are 16 or older and accept the{' '}
-              <Link to="/privacy" className="text-brand-700 hover:underline dark:text-brand-400">privacy notice</Link>.
+              {tr('By creating an account you confirm you are 16 or older and accept the')}{' '}
+              <Link to="/privacy" className="text-brand-700 hover:underline dark:text-brand-400">{tr('privacy notice')}</Link>.
             </p>
           )}
 
@@ -227,19 +228,19 @@ export function AuthPage() {
 
           <button className="btn-primary w-full py-2.5" disabled={busy}>
             {busy && <LoaderCircle className="size-4 animate-spin" />}
-            {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
+            {mode === 'signin' ? tr('Sign in') : mode === 'signup' ? tr('Create account') : tr('Send reset link')}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-zinc-600 dark:text-zinc-400">
           {mode === 'signin' ? (
-            <>New here? <button className="font-medium text-brand-700 hover:underline dark:text-brand-400" onClick={() => switchTo('signup')}>Create an account</button></>
+            <>{tr('New here?')}{' '}<button className="font-medium text-brand-700 hover:underline dark:text-brand-400" onClick={() => switchTo('signup')}>{tr('Create an account')}</button></>
           ) : (
-            <>Already have an account? <button className="font-medium text-brand-700 hover:underline dark:text-brand-400" onClick={() => switchTo('signin')}>Sign in</button></>
+            <>{tr('Already have an account?')}{' '}<button className="font-medium text-brand-700 hover:underline dark:text-brand-400" onClick={() => switchTo('signin')}>{tr('Sign in')}</button></>
           )}
         </p>
         <p className="mt-3 text-center text-xs text-zinc-500">
-          <Link to="/privacy" className="hover:underline">Privacy</Link>
+          <Link to="/privacy" className="hover:underline">{tr('Privacy')}</Link>
         </p>
       </div>
     </div>

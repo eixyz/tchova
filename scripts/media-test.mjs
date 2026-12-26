@@ -43,7 +43,7 @@ const { data: list, error } = await admin.rpc('expired_attachments', { lim: 1000
 ok(!error && list.some((r) => r.name === oldPath) && !list.some((r) => r.name === newPath), 'only the old file is expired', error?.message);
 
 const [job] = await sql`select schedule, command from cron.job where jobname = 'expire-media'`;
-ok(job?.schedule === '15 3 * * *' && job.command.includes('/functions/v1/expire-media'), 'daily cron job scheduled');
+ok(job?.schedule === '15 * * * *' && job.command.includes('/functions/v1/expire-media'), 'hourly cron job scheduled');
 
 // What the Edge Function does:
 const names = list.map((r) => r.name);

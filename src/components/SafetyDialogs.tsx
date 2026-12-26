@@ -5,6 +5,7 @@ import { errorMessage } from '../lib/errors';
 import { useChat } from '../chat/ChatProvider';
 import { Modal, ConfirmModal } from './Modal';
 import { useToast } from './Toast';
+import { tr } from '../lib/i18n';
 
 const REASONS = [
   { value: 'harassment', label: 'Harassment or bullying' },
@@ -14,12 +15,14 @@ const REASONS = [
 ] as const;
 
 /** Report a person, or one of their messages, to the Tchova admins. */
-export function ReportDialog({ userId, messageId, name, onClose, offerBlock = true }: {
+export function ReportDialog({ userId, messageId, name, onClose, offerBlock = true, context }: {
   userId: string | null;
   messageId?: string | null;
   name: string;
   onClose: () => void;
   offerBlock?: boolean;
+  /** Added to the report, e.g. the text of a status. */
+  context?: string;
 }) {
   const toast = useToast();
   const { blocked, setBlocked } = useChat();
@@ -35,7 +38,7 @@ export function ReportDialog({ userId, messageId, name, onClose, offerBlock = tr
       target: messageId ? null : userId,
       msg: messageId ?? null,
       report_reason: reason,
-      report_details: details,
+      report_details: context ? `${context}\n${details}`.slice(0, 1000) : details,
     });
     if (error) {
       setBusy(false);
@@ -43,45 +46,45 @@ export function ReportDialog({ userId, messageId, name, onClose, offerBlock = tr
       return;
     }
     if (alsoBlock && userId) await setBlocked(userId, true);
-    toast(alsoBlock ? 'Thanks. Reported and blocked.' : 'Thanks. The Tchova team will look at it.', 'success');
+    toast(alsoBlock ? tr('Thanks. Reported and blocked.') : tr('Thanks. The Tchova team will look at it.'), 'success');
     onClose();
   }
 
   return (
     <Modal
-      title={messageId ? 'Report message' : `Report ${name}`}
+      title={messageId ? tr('Report message') : tr('Report {0}', name)}
       onClose={onClose}
       footer={(
         <>
-          <button className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn-secondary" onClick={onClose}>{tr('Cancel')}</button>
           <button className="btn-danger" disabled={!reason || busy} onClick={send}>
-            <Flag className="size-4" /> Report
+            <Flag className="size-4" />{' '}{tr('Report')}
           </button>
         </>
       )}
     >
       <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400">
         {messageId
-          ? `The Tchova admins will see this message from ${name} and your note. ${name} is not told who reported it.`
-          : `The Tchova admins will look at ${name}’s account. ${name} is not told who reported it.`}
+          ? tr('The Tchova admins will see this message from {0} and your note. {1} is not told who reported it.', name, name)
+          : tr('The Tchova admins will look at {0}’s account. {1} is not told who reported it.', name, name)}
       </p>
       <fieldset className="space-y-1.5">
-        <legend className="label">What’s wrong?</legend>
+        <legend className="label">{tr('What’s wrong?')}</legend>
         {REASONS.map((r) => (
           <label key={r.value} className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition ${
             reason === r.value ? 'border-brand-600 bg-brand-50 dark:bg-brand-950' : 'border-zinc-200 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900'
           }`}>
             <input type="radio" name="reason" value={r.value} checked={reason === r.value} onChange={() => setReason(r.value)} className="accent-brand-700" />
-            {r.label}
+            {tr(r.label)}
           </label>
         ))}
       </fieldset>
-      <label className="label mt-4" htmlFor="report-details">Anything else? (optional)</label>
+      <label className="label mt-4" htmlFor="report-details">{tr('Anything else? (optional)')}</label>
       <textarea id="report-details" className="input min-h-20" maxLength={1000} value={details} onChange={(e) => setDetails(e.target.value)} />
       {canBlock && (
         <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm">
           <input type="checkbox" checked={alsoBlock} onChange={(e) => setAlsoBlock(e.target.checked)} className="size-4 accent-brand-700" />
-          Also block {name}
+          {tr('Also block')}{' '}{name}
         </label>
       )}
     </Modal>
@@ -95,15 +98,15 @@ export function BlockDialog({ userId, name, onClose }: { userId: string; name: s
   const isBlocked = blocked.has(userId);
   return (
     <ConfirmModal
-      title={isBlocked ? `Unblock ${name}?` : `Block ${name}?`}
+      title={isBlocked ? tr('Unblock {0}?', name) : tr('Block {0}?', name)}
       text={isBlocked
-        ? `You and ${name} will be able to message each other again and play games together.`
-        : `${name} won’t be able to message you in your chat or start games with you, and you won’t get notifications from them. In groups, their messages are hidden for you. They are not told.`}
-      confirmLabel={isBlocked ? 'Unblock' : 'Block'}
+        ? tr('You and {0} will be able to message each other again and play games together.', name)
+        : tr('{0} won’t be able to message you in your chat or start games with you, and you won’t get notifications from them. In groups, their messages are hidden for you. They are not told.', name)}
+      confirmLabel={isBlocked ? tr('Unblock') : tr('Block')}
       danger={!isBlocked}
       onConfirm={async () => {
         const err = await setBlocked(userId, !isBlocked);
-        toast(err ?? (isBlocked ? `${name} is unblocked` : `${name} is blocked`), err ? 'error' : 'success');
+        toast(err ?? (isBlocked ? tr('{0} is unblocked', name) : tr('{0} is blocked', name)), err ? 'error' : 'success');
       }}
       onClose={onClose}
     />
@@ -118,10 +121,10 @@ export function SafetyButtons({ userId, name }: { userId: string; name: string }
     <>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <button className="btn-secondary justify-center text-red-600 dark:text-red-400" onClick={() => setOpen('block')}>
-          <Ban className="size-4" /> {blocked.has(userId) ? 'Unblock' : 'Block'}
+          <Ban className="size-4" /> {blocked.has(userId) ? tr('Unblock') : tr('Block')}
         </button>
         <button className="btn-secondary justify-center text-red-600 dark:text-red-400" onClick={() => setOpen('report')}>
-          <Flag className="size-4" /> Report
+          <Flag className="size-4" />{' '}{tr('Report')}
         </button>
       </div>
       {open === 'report' && <ReportDialog userId={userId} name={name} onClose={() => setOpen(null)} />}

@@ -3,6 +3,7 @@ import { Check, LoaderCircle, Search } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Profile } from '../lib/types';
 import { Avatar } from './Avatar';
+import { tr } from '../lib/i18n';
 
 type Props = {
   /** Called when a person is clicked. */
@@ -42,7 +43,7 @@ export function UserPicker({ onPick, selected, exclude, autoFocus }: Props) {
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
         <input
           className="input pl-9"
-          placeholder="Search by name or @username"
+          placeholder={tr('Search by name or @username')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           autoFocus={autoFocus}
@@ -66,14 +67,14 @@ export function UserPicker({ onPick, selected, exclude, autoFocus }: Props) {
                   <span className="block truncate text-sm font-medium">{p.display_name}</span>
                   <span className="block truncate text-xs text-zinc-500">@{p.username}</span>
                 </span>
-                {isExcluded && <span className="text-xs text-zinc-500">Already in group</span>}
+                {isExcluded && <span className="text-xs text-zinc-500">{tr('Already in group')}</span>}
                 {isSelected && <Check className="size-5 text-brand-600" />}
               </button>
             </li>
           );
         })}
         {q.trim() && !searching && results.length === 0 && (
-          <li className="px-2 py-6 text-center text-sm text-zinc-500">No one found for “{q.trim()}”</li>
+          <li className="px-2 py-6 text-center text-sm text-zinc-500">{tr('No one found for “')}{q.trim()}”</li>
         )}
       </ul>
     </div>

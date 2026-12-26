@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { APP_NAME } from '../lib/config';
 import { errorMessage } from '../lib/errors';
 import { Logo } from '../components/Logo';
+import { tr } from '../lib/i18n';
 
 const TYPES: EmailOtpType[] = ['signup', 'recovery', 'email_change', 'email', 'invite', 'magiclink'];
 
@@ -26,13 +27,13 @@ export function ConfirmPage() {
     const tokenHash = params.get('token_hash');
     const type = params.get('type') as EmailOtpType | null;
     if (!tokenHash || !type || !TYPES.includes(type)) {
-      setError('This link is incomplete. Open it again from the email.');
+      setError(tr('This link is incomplete. Open it again from the email.'));
       return;
     }
     supabase.auth.verifyOtp({ token_hash: tokenHash, type }).then(({ error }) => {
       if (error) {
         setError(/expired|invalid/i.test(error.message)
-          ? 'This link has expired or was already used. Ask for a new one.'
+          ? tr('This link has expired or was already used. Ask for a new one.')
           : errorMessage(error));
         return;
       }
@@ -49,11 +50,11 @@ export function ConfirmPage() {
         {error ? (
           <>
             <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">{error}</p>
-            <Link to="/login" className="mt-4 inline-block text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">Go to sign in</Link>
+            <Link to="/login" className="mt-4 inline-block text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">{tr('Go to sign in')}</Link>
           </>
         ) : (
           <p className="mt-4 flex items-center justify-center gap-2 text-sm text-zinc-500">
-            <LoaderCircle className="size-4 animate-spin" /> Confirming…
+            <LoaderCircle className="size-4 animate-spin" />{' '}{tr('Confirming…')}
           </p>
         )}
       </div>

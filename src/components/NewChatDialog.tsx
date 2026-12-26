@@ -9,9 +9,10 @@ import { Modal } from './Modal';
 import { UserPicker } from './UserPicker';
 import { Avatar } from './Avatar';
 import { useToast } from './Toast';
+import { tr } from '../lib/i18n';
 
-export function NewChatDialog({ onClose }: { onClose: () => void }) {
-  const [mode, setMode] = useState<'direct' | 'group'>('direct');
+export function NewChatDialog({ onClose, initialMode = 'direct' }: { onClose: () => void; initialMode?: 'direct' | 'group' }) {
+  const [mode, setMode] = useState<'direct' | 'group'>(initialMode);
   const [title, setTitle] = useState('');
   const [picked, setPicked] = useState<Profile[]>([]);
   const [busy, setBusy] = useState(false);
@@ -48,14 +49,14 @@ export function NewChatDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title={mode === 'direct' ? 'New chat' : 'New group'}
+      title={mode === 'direct' ? tr('New chat') : tr('New group')}
       onClose={onClose}
       footer={mode === 'group' ? (
         <>
-          <button className="btn-secondary" onClick={() => setMode('direct')}>Back</button>
+          <button className="btn-secondary" onClick={() => setMode('direct')}>{tr('Back')}</button>
           <button className="btn-primary" disabled={busy || !title.trim()} onClick={createGroup}>
             {busy && <LoaderCircle className="size-4 animate-spin" />}
-            Create group
+            {tr('Create group')}
           </button>
         </>
       ) : undefined}
@@ -69,22 +70,22 @@ export function NewChatDialog({ onClose }: { onClose: () => void }) {
             <span className="flex size-8 items-center justify-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
               <Users className="size-4" />
             </span>
-            <span className="text-sm font-medium">New group</span>
+            <span className="text-sm font-medium">{tr('New group')}</span>
           </button>
           <UserPicker onPick={openDirect} autoFocus />
-          {busy && <p className="text-center text-sm text-zinc-500">Opening chat…</p>}
+          {busy && <p className="text-center text-sm text-zinc-500">{tr('Opening chat…')}</p>}
         </div>
       ) : (
         <div className="space-y-4">
           <div>
-            <label className="label" htmlFor="group-title">Group name</label>
+            <label className="label" htmlFor="group-title">{tr('Group name')}</label>
             <input
               id="group-title"
               className="input"
               maxLength={80}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Weekend football"
+              placeholder={tr('e.g. Weekend football')}
               autoFocus
             />
           </div>
@@ -94,7 +95,7 @@ export function NewChatDialog({ onClose }: { onClose: () => void }) {
                 <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 py-1 pr-1.5 pl-1 text-sm dark:bg-zinc-800">
                   <Avatar name={p.display_name} seed={p.id} path={p.avatar_path} size="xs" />
                   {p.display_name}
-                  <button onClick={() => toggle(p)} aria-label={`Remove ${p.display_name}`} className="rounded-full p-0.5 hover:bg-zinc-200 dark:hover:bg-zinc-700">
+                  <button onClick={() => toggle(p)} aria-label={tr('Remove {0}', p.display_name)} className="rounded-full p-0.5 hover:bg-zinc-200 dark:hover:bg-zinc-700">
                     <X className="size-3.5" />
                   </button>
                 </span>
@@ -102,7 +103,7 @@ export function NewChatDialog({ onClose }: { onClose: () => void }) {
             </div>
           )}
           <div>
-            <span className="label">Add people</span>
+            <span className="label">{tr('Add people')}</span>
             <UserPicker onPick={toggle} selected={new Set(picked.map((p) => p.id))} />
           </div>
         </div>

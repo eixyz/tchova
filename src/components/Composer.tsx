@@ -6,6 +6,7 @@ import type { Message } from '../lib/types';
 import { useToast } from './Toast';
 import { shrinkImage } from '../lib/storage';
 import { EmojiPicker } from './EmojiPicker';
+import { tr } from '../lib/i18n';
 
 // Unsent text per chat, kept while switching between chats.
 const drafts = new Map<string, string>();
@@ -80,7 +81,7 @@ export function Composer(p: Props) {
     // Photos are made smaller first, so a big camera photo still fits.
     const f = await shrinkImage(picked);
     if (f.size > MAX_ATTACHMENT_BYTES) {
-      toast(`Files can be up to ${formatBytes(MAX_ATTACHMENT_BYTES)}. That one is ${formatBytes(f.size)}.`);
+      toast(tr('Files can be up to {0}. That one is {1}.', formatBytes(MAX_ATTACHMENT_BYTES), formatBytes(f.size)));
       return;
     }
     p.setFile(f);
@@ -114,13 +115,13 @@ export function Composer(p: Props) {
           {p.editing ? <Pencil className="size-4 shrink-0 text-brand-600" /> : <Reply className="size-4 shrink-0 text-brand-600" />}
           <div className="min-w-0 flex-1 border-l-2 border-brand-500 pl-2">
             <div className="text-xs font-semibold text-brand-700 dark:text-brand-400">
-              {p.editing ? 'Edit message' : `Replying to ${p.replyToName}`}
+              {p.editing ? tr('Edit message') : tr('Replying to {0}', p.replyToName)}
             </div>
             <div className="truncate text-sm text-zinc-600 dark:text-zinc-400">
               {messagePreview((p.editing ?? p.replyTo)!)}
             </div>
           </div>
-          <button className="icon-btn size-7" onClick={p.onCancel} aria-label="Cancel">
+          <button className="icon-btn size-7" onClick={p.onCancel} aria-label={tr('Cancel')}>
             <X className="size-4" />
           </button>
         </div>
@@ -139,7 +140,7 @@ export function Composer(p: Props) {
             <div className="truncate text-sm font-medium">{p.file.name}</div>
             <div className="text-xs text-zinc-500">{formatBytes(p.file.size)}</div>
           </div>
-          <button className="icon-btn size-7" onClick={() => p.setFile(null)} aria-label="Remove attachment">
+          <button className="icon-btn size-7" onClick={() => p.setFile(null)} aria-label={tr('Remove attachment')}>
             <X className="size-4" />
           </button>
         </div>
@@ -150,10 +151,10 @@ export function Composer(p: Props) {
       <div className="flex items-end gap-1.5">
         {!p.editing && (
           <>
-            <button className="icon-btn mb-0.5" onClick={() => fileInput.current?.click()} aria-label="Attach a file" title="Attach a file">
+            <button className="icon-btn mb-0.5" onClick={() => fileInput.current?.click()} aria-label={tr('Attach a file')} title={tr('Attach a file')}>
               <Paperclip className="size-5" />
             </button>
-            <button className="icon-btn mb-0.5 -ml-1.5" onClick={p.onPlay} aria-label="Play a game" title="Play a game">
+            <button className="icon-btn mb-0.5 -ml-1.5" onClick={p.onPlay} aria-label={tr('Play a game')} title={tr('Play a game')}>
               <Gamepad2 className="size-5" />
             </button>
             <input
@@ -170,8 +171,8 @@ export function Composer(p: Props) {
             ref={area}
             rows={1}
             value={text}
-            placeholder={p.editing ? 'Edit your message' : 'Message'}
-            aria-label="Message"
+            placeholder={p.editing ? tr('Edit your message') : tr('Message')}
+            aria-label={tr('Message')}
             onChange={(e) => {
               setText(e.target.value);
               if (!p.editing) {
@@ -205,7 +206,7 @@ export function Composer(p: Props) {
             type="button"
             className={`icon-btn absolute right-1 bottom-1 size-8 ${emojiOpen ? 'text-brand-700 dark:text-brand-400' : ''}`}
             onClick={() => setEmojiOpen((v) => !v)}
-            aria-label="Emoji" aria-expanded={emojiOpen} title="Emoji"
+            aria-label={tr('Emoji')} aria-expanded={emojiOpen} title={tr('Emoji')}
           >
             <Smile className="size-5" />
           </button>
@@ -219,8 +220,8 @@ export function Composer(p: Props) {
         <button
           onClick={submit}
           disabled={!canSend}
-          aria-label={p.editing ? 'Save' : 'Send'}
-          title={p.editing ? 'Save' : 'Send'}
+          aria-label={p.editing ? tr('Save') : tr('Send')}
+          title={p.editing ? tr('Save') : tr('Send')}
           className="mb-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white transition hover:bg-brand-800 disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-600"
         >
           {p.editing ? <Check className="size-5" /> : <SendHorizontal className="size-5" />}

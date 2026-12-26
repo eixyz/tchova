@@ -11,6 +11,9 @@ export type Profile = {
   avatar_path: string | null;
   created_at: string;
   last_seen_at: string;
+  bio: string | null;
+  lang: 'en' | 'pt' | null;
+  hide_last_seen: boolean;
 };
 
 export type Member = {
@@ -56,7 +59,7 @@ export type Game = import('../games/logic').GameState & {
 export type Match = {
   id: string;
   conversation_id: string;
-  kind: 'tictactoe' | 'connect4' | 'dots';
+  kind: 'tictactoe' | 'connect4' | 'dots' | 'pool';
   players: string[];
   best_of: number;
   target: number;

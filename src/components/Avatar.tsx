@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Users } from 'lucide-react';
 import { avatarUrl } from '../lib/storage';
 import { initials } from '../lib/format';
+import { tr } from '../lib/i18n';
 
 const COLORS = [
   'bg-rose-500', 'bg-orange-500', 'bg-amber-500', 'bg-lime-600', 'bg-emerald-600',
@@ -48,7 +49,7 @@ export function Avatar({ name, seed, path, size = 'md', online, group }: Props) 
       {online && (
         <span
           className="absolute right-0 bottom-0 size-[28%] min-h-2.5 min-w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-zinc-950"
-          title="Online"
+          title={tr('Online')}
         />
       )}
     </span>

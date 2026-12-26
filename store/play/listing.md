@@ -5,13 +5,13 @@ Everything to copy into Play Console. Images in this folder:
 (1080 × 2124, in display order). The screenshots use made-up people and chats from a
 local test database, not real users.
 
-App bundle: `~/Downloads/tchova-1.6-release.aab` (versionCode 7, versionName 1.6,
+App bundle: `~/Downloads/tchova-1.7-release.aab` (versionCode 8, versionName 1.7,
 signed with the upload key in `~/tchova-keys`, push notifications included).
 Package name: `com.eloviada.tchova`.
 
 Safety features for Play's user-generated content policy: people can **block** anyone
-(profile → Block) and **report** a message (tap it → flag) or a person (profile →
-Report). Reports land on the admin page, where admins can suspend or delete accounts.
+(profile → Block) and **report** a message (tap it → Report), a status (flag at the
+top) or a person (profile → Report). Reports land on the admin page, where admins can suspend or delete accounts.
 
 ---
 
@@ -45,11 +45,15 @@ Tchova is a small, private chat app for you and your friends. Friends join with 
 💬 CHATS AND GROUPS
 • Real-time messages with the people you invite
 • Groups for your family, your team or Saturday football
-• Reply to a message, edit or delete what you sent
+• Reply, forward, edit or delete a message
 • React to messages with an emoji 👍❤️😂
 • Emoji panel with search
 • See when friends are typing, online, or last seen
 • Read ticks show when your message has been read
+
+⭕ STATUS
+• Share a photo or a few words that disappear after 24 hours
+• See who has seen it, and reply to your friends' status
 
 📷 PHOTOS AND FILES
 • Send photos, documents and other files up to 10 MB
@@ -58,7 +62,8 @@ Tchova is a small, private chat app for you and your friends. Friends join with 
 • Files are kept on our server for 30 days, then deleted
 
 🎮 GAMES IN YOUR CHATS
-• Tic-tac-toe, Four in a row, Dots and boxes and Word guess
+• Billiards (8-ball), Tic-tac-toe, Four in a row, Dots and boxes and Word guess
+• Every game explains how to play
 • Play right inside a chat, one move at a time, even hours apart
 • Play one game or a best-of-3 or best-of-5 match
 • Every chat has a scoreboard and a list of past games
@@ -76,8 +81,10 @@ Tchova is a small, private chat app for you and your friends. Friends join with 
 • Group admins add and remove members
 
 🌙 YOUR WAY
+• In English and Portuguese
 • Light and dark mode
-• Profile with your name, @username and photo
+• Profile with your name, @username, photo and a line about you
+• Hide when you are online
 
 🛡️ PRIVATE AND SAFE
 • No ads, no tracking and no selling of data
@@ -89,10 +96,9 @@ Tchova is made by Eloviada in Mozambique. For people aged 16 and over.
 
 ---
 
-## Portuguese (pt-PT) – optional translation
+## Portuguese (pt-PT) – translation
 
-The app itself is in English. Add this translation only if you want the store page in
-Portuguese too (Play Console → Store listing → Manage translations).
+The app is in English and Portuguese, so add this translation too (Play Console → Store listing → Manage translations).
 
 **App name** (max 30): `Tchova – Conversa com amigos`
 
@@ -112,6 +118,10 @@ O Tchova é uma pequena app de conversa privada para ti e os teus amigos. Os ami
 • Painel de emojis com pesquisa
 • Vê quando os amigos estão a escrever, online ou a última vez que estiveram
 
+⭕ ESTADO
+• Partilha uma foto ou umas palavras que desaparecem ao fim de 24 horas
+• Vê quem já viu e responde ao estado dos teus amigos
+
 📷 FOTOS E FICHEIROS
 • Envia fotos, documentos e outros ficheiros até 10 MB
 • As fotos ficam mais leves antes de enviar, para poupar dados
@@ -119,7 +129,7 @@ O Tchova é uma pequena app de conversa privada para ti e os teus amigos. Os ami
 • Os ficheiros ficam no nosso servidor 30 dias e depois são apagados
 
 🎮 JOGOS NAS CONVERSAS
-• Jogo do galo, Quatro em linha, Pontos e quadrados e Adivinha a palavra
+• Bilhar (bola 8), Jogo do galo, Quatro em linha, Pontos e quadrados e Adivinha a palavra
 • Joga dentro da conversa, uma jogada de cada vez
 • Um jogo só ou uma partida à melhor de 3 ou de 5
 • Cada conversa tem uma tabela de pontos e a lista dos jogos anteriores
@@ -138,7 +148,7 @@ O Tchova é uma pequena app de conversa privada para ti e os teus amigos. Os ami
 • Bloqueia quem quiseres e denuncia mensagens ou pessoas
 • Apaga a tua conta e os teus dados a qualquer momento nas Definições
 
-A app está em inglês. Feito pela Eloviada em Moçambique. Para maiores de 16 anos.
+Em português e inglês. Feito pela Eloviada em Moçambique. Para maiores de 16 anos.
 ```
 
 ---
@@ -171,11 +181,11 @@ Tchova needs an account, and new accounts need an invite or an admin's approval,
 | Personal info → Name | Yes | No | App functionality, Account management |
 | Personal info → Email address | Yes | No | Account management |
 | Personal info → User IDs (username) | Yes | No | App functionality, Account management |
-| Photos and videos → Photos (profile photo, photos sent in chats; chat files are deleted from the server after 30 days) | Yes | Yes | App functionality |
+| Photos and videos → Photos (profile photo, photos sent in chats or as a status; chat files are deleted from the server after 30 days, status photos after a day) | Yes | Yes | App functionality |
 | Files and docs (files sent in chats) | Yes | Yes | App functionality |
 | Messages → Other in-app messages | Yes | No | App functionality |
 | App activity → Other actions (online status, last seen, read receipts, reactions, game moves and scores) | Yes | No | App functionality |
-| App activity → Other user-generated content (reports you send, people you block) | Yes | Yes | App functionality (safety) |
+| App activity → Other user-generated content (status texts, the “about you” line, reports you send, people you block) | Yes | Yes | App functionality (safety) |
 | Device or other IDs (push token) | Yes | Yes | App functionality (notifications) |
 
 Not collected: location, contacts, financial info, health, audio, browsing history.

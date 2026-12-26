@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { tr } from '../lib/i18n';
 
 type Props = {
   title: string;
@@ -47,7 +48,7 @@ export function Modal({ title, onClose, children, footer, wide }: Props) {
       >
         <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
           <h2 className="text-base font-semibold">{title}</h2>
-          <button onClick={onClose} className="icon-btn -mr-2" aria-label="Close" data-close>
+          <button onClick={onClose} className="icon-btn -mr-2" aria-label={tr('Close')} data-close>
             <X className="size-5" />
           </button>
         </div>
@@ -72,7 +73,7 @@ export function ConfirmModal({ title, text, confirmLabel, danger, onConfirm, onC
       onClose={onClose}
       footer={
         <>
-          <button className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn-secondary" onClick={onClose}>{tr('Cancel')}</button>
           <button className={danger ? 'btn-danger' : 'btn-primary'} onClick={() => { onConfirm(); onClose(); }}>
             {confirmLabel}
           </button>

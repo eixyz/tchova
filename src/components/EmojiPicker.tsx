@@ -2,6 +2,7 @@
 // search words (English + a few Portuguese), grouped, plus recently used.
 import { useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
+import { tr } from '../lib/i18n';
 
 // "emoji words words, emoji words, ..." per group.
 const RAW: [string, string][] = [
@@ -56,35 +57,35 @@ export function EmojiPicker({ onPick, onClose }: { onPick: (emoji: string) => vo
   );
 
   return (
-    <div className="mb-2 rounded-2xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-950" role="dialog" aria-label="Emoji">
+    <div className="mb-2 rounded-2xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-950" role="dialog" aria-label={tr('Emoji')}>
       <div className="flex items-center gap-2 border-b border-zinc-100 p-2 dark:border-zinc-800">
         <Search className="ml-1 size-4 shrink-0 text-zinc-400" />
         <input
           className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-zinc-500"
-          placeholder="Search emoji (e.g. love, rir, festa)"
+          placeholder={tr('Search emoji (e.g. love, rir, festa)')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Escape') onClose(); if (e.key === 'Enter' && found?.[0]) { e.preventDefault(); pick(found[0].e); } }}
-          aria-label="Search emoji"
+          aria-label={tr('Search emoji')}
         />
-        <button type="button" className="icon-btn size-7" onClick={onClose} aria-label="Close emoji">
+        <button type="button" className="icon-btn size-7" onClick={onClose} aria-label={tr('Close emoji')}>
           <X className="size-4" />
         </button>
       </div>
       <div className="scroll-thin max-h-60 overflow-y-auto p-2">
         {found ? (
-          found.length ? grid(found.map((x) => x.e)) : <p className="py-6 text-center text-sm text-zinc-500">No emoji found.</p>
+          found.length ? grid(found.map((x) => x.e)) : <p className="py-6 text-center text-sm text-zinc-500">{tr('No emoji found.')}</p>
         ) : (
           <>
             {recent.length > 0 && (
               <section className="mb-2">
-                <h3 className="mb-1 px-1 text-xs font-semibold text-zinc-500">Recent</h3>
+                <h3 className="mb-1 px-1 text-xs font-semibold text-zinc-500">{tr('Recent')}</h3>
                 {grid(recent)}
               </section>
             )}
             {GROUPS.map((g) => (
-              <section key={g.name} className="mb-2">
-                <h3 className="mb-1 px-1 text-xs font-semibold text-zinc-500">{g.name}</h3>
+              <section key={tr(g.name)} className="mb-2">
+                <h3 className="mb-1 px-1 text-xs font-semibold text-zinc-500">{tr(g.name)}</h3>
                 {grid(g.items.map((x) => x.e))}
               </section>
             ))}

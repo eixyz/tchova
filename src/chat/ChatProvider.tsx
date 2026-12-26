@@ -10,6 +10,8 @@ import { conversationName, displayName, messagePreview } from '../lib/format';
 import type { Conversation, Game, Member, Message } from '../lib/types';
 import { putGame, refreshGames } from '../games/store';
 import { keepRecentMedia } from '../lib/storage';
+import { clearStatuses, loadStatuses, scheduleStatuses } from './status';
+import { useLang } from '../lib/i18n';
 import { setReactions, type Reaction } from './reactions';
 
 export type MessageEvent =
@@ -59,7 +61,9 @@ function sortConversations(list: Conversation[]) {
 }
 
 export function ChatProvider({ children }: { children: ReactNode }) {
-  const { id: me } = useMe();
+  const { id: me, profile } = useMe();
+  const lang = useLang();
+  const hidden = profile?.hide_last_seen;
   // useNavigate() changes identity on every navigation; keep it in a ref so
   // the realtime subscriptions below are not torn down when the route changes.
   const navigate = useNavigate();
@@ -132,6 +136,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [me]);
 
+  // Notifications come from the server, which needs to know the language.
+  const savedLang = profile?.lang;
+  useEffect(() => {
+    if (savedLang === undefined || savedLang === lang) return;
+    supabase.from('profiles').update({ lang }).eq('id', me).then(({ error }) => { if (error) console.error(error); });
+  }, [me, lang, savedLang]);
+
+  useEffect(() => () => clearStatuses(), [me]);
+
   // ---------------------------------------------------------------- blocking
 
   useEffect(() => {
@@ -144,13 +157,14 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const setBlocked = useCallback(async (userId: string, block: boolean) => {
     const { error } = await supabase.rpc(block ? 'block_user' : 'unblock_user', { target: userId });
     if (error) return error.message;
+    scheduleStatuses(me);
     setBlockedSet((prev) => {
       const next = new Set(prev);
       if (block) next.add(userId); else next.delete(userId);
       return next;
     });
     return null;
-  }, []);
+  }, [me]);
 
   // ---------------------------------------------------------------- read state
 
@@ -259,6 +273,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       .on('broadcast', { event: 'message_updated' }, ({ payload }) => onMessage(payload as Message, 'updated'))
       .on('broadcast', { event: 'read' }, ({ payload }) => onRead(payload as Parameters<typeof onRead>[0]))
       .on('broadcast', { event: 'conversation_changed' }, () => scheduleRefresh())
+      .on('broadcast', { event: 'status_changed' }, () => scheduleStatuses(me))
       .on('broadcast', { event: 'game_updated' }, ({ payload }) => putGame(payload as Game))
       .on('broadcast', { event: 'reaction_changed' }, ({ payload }) => {
         const p = payload as { message_id: string; reactions: Reaction[] };
@@ -272,6 +287,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         if (import.meta.env.DEV) console.info('[realtime] user feed: SUBSCRIBED');
         // Catch up on anything sent before (or while) we were joining.
         refresh();
+        void loadStatuses(me);
         if (joinedBefore) { emit({ type: 'resync' }); refreshGames(); }
         joinedBefore = true;
       });
@@ -285,11 +301,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   // ---------------------------------------------------------------- presence
 
   useEffect(() => {
+    if (hidden === undefined) return; // profile not loaded yet
     const channel = supabase.channel('online', { config: { private: true, presence: { key: me } } });
     channel
       .on('presence', { event: 'sync' }, () => setOnline(new Set(Object.keys(channel.presenceState()))))
       .subscribe((status) => {
-        if (status === 'SUBSCRIBED') channel.track({ since: new Date().toISOString() });
+        // "Hide when I'm online": listen, but don't announce ourselves.
+        if (status === 'SUBSCRIBED' && !hidden) channel.track({ since: new Date().toISOString() });
       });
 
     // "Last seen" for when we are offline.
@@ -304,7 +322,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onVisibility);
       supabase.removeChannel(channel);
     };
-  }, [me]);
+  }, [me, hidden]);
 
   // ---------------------------------------------------------------- tab title
 

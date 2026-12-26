@@ -1,5 +1,6 @@
 import { Heart } from 'lucide-react';
 import { C4_COLS, C4_ROWS, c4Drop, c4WinCells, tttWinLine, type GameState } from './logic';
+import { tr } from '../lib/i18n';
 
 /** Player colours, by turn order. */
 export const PLAYER_COLORS = ['#1f8a63', '#f2c500', '#e11d48', '#0284c7'];
@@ -20,6 +21,7 @@ export function Board(p: BoardProps) {
     case 'connect4': return <ConnectFour {...p} />;
     case 'dots': return <Dots {...p} />;
     case 'word': return <WordGuess {...p} />;
+    case 'pool': return null; // PoolTable
   }
 }
 
@@ -50,7 +52,7 @@ function TicTacToe({ g, canMove, onMove }: BoardProps) {
         <button
           key={i}
           type="button"
-          aria-label={`Square ${i + 1}`}
+          aria-label={tr('Square {0}', i + 1)}
           disabled={!canMove || v >= 0}
           onClick={() => onMove(i)}
           className={`flex aspect-square items-center justify-center rounded-lg bg-white transition dark:bg-zinc-900 ${
@@ -75,7 +77,7 @@ function ConnectFour({ g, canMove, onMove }: BoardProps) {
           <button
             key={c}
             type="button"
-            aria-label={`Column ${c + 1}`}
+            aria-label={tr('Column {0}', c + 1)}
             disabled={!canMove || c4Drop(g.board, c) === null}
             onClick={() => onMove(c)}
             className={`grid gap-1 rounded-md ${canMove && c4Drop(g.board, c) !== null ? 'hover:bg-white/10' : ''}`}
@@ -137,7 +139,7 @@ function Dots({ g, canMove, onMove }: BoardProps) {
             {!taken && canMove && (
               <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={cell * 0.45}
                 className="cursor-pointer hover:stroke-brand-500/30" onClick={() => onMove(i)}>
-                <title>Draw this line</title>
+                <title>{tr('Draw this line')}</title>
               </line>
             )}
           </g>
@@ -158,27 +160,52 @@ const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 function WordGuess({ g, canMove, me, onMove }: BoardProps) {
   const shown = g.status === 'finished' && g.word ? g.word : g.word_mask ?? '';
   const correct = (l: string) => (g.word_mask ?? '').includes(l) || (g.word ?? '').includes(l);
+  const letters = (g.word_mask ?? '').replace(/ /g, '').length;
+  const words = (g.word_mask ?? '').split(' ').length;
+  const missing = [...(g.word_mask ?? '')].filter((c) => c === '_').length;
+  const lives = g.max_misses - g.misses;
+  const lastLetter = g.guessed.slice(-1);
   return (
     <div className="flex w-full max-w-72 flex-col items-center gap-3">
-      <div className="flex gap-0.5" aria-label={`${g.max_misses - g.misses} lives left`}>
-        {[...Array(g.max_misses).keys()].map((k) => (
-          <Heart key={k} className={`size-4 ${k < g.max_misses - g.misses ? 'fill-rose-500 text-rose-500' : 'text-zinc-300 dark:text-zinc-600'}`} />
-        ))}
+      <div className="text-center">
+        <p className="text-sm font-semibold">
+          {words > 1 ? tr('{0} words, {1} letters', words, letters) : tr('{0} letters', letters)}
+        </p>
+        {g.hint && <p className="mt-0.5 text-sm">💡 {tr('Hint: {0}', g.hint)}</p>}
       </div>
       <div className="flex flex-wrap justify-center gap-x-3 gap-y-2 text-lg font-bold">
         {shown.split(' ').map((word, wi) => (
-          <span key={wi} className="flex flex-wrap justify-center gap-0.5">
+          <span key={wi} className="flex flex-wrap justify-center gap-1">
             {[...word].map((ch, ci) => {
               const revealedAtEnd = g.status === 'finished' && g.word_mask?.split(' ')[wi]?.[ci] === '_';
               return (
-                <span key={ci} className={`flex w-5 justify-center border-b-2 border-zinc-400 pb-0.5 ${revealedAtEnd ? 'text-rose-500' : ''}`}>
-                  {ch === '_' ? '\u00a0' : ch}
+                <span key={ci} className={`flex h-8 w-6 items-center justify-center rounded-md border-2 ${
+                  ch === '_' ? 'border-dashed border-zinc-400 bg-white dark:border-zinc-600 dark:bg-zinc-900'
+                  : revealedAtEnd ? 'border-rose-300 text-rose-600 dark:border-rose-900' : 'border-brand-500 bg-brand-50 text-brand-900 dark:bg-brand-950 dark:text-brand-100'}`}>
+                  {ch === '_' ? '' : ch}
                 </span>
               );
             })}
           </span>
         ))}
       </div>
+      <div className="flex items-center gap-2 text-xs text-zinc-500">
+        <span className="flex gap-0.5" aria-hidden>
+          {[...Array(g.max_misses).keys()].map((k) => (
+            <Heart key={k} className={`size-4 ${k < lives ? 'fill-rose-500 text-rose-500' : 'text-zinc-300 dark:text-zinc-600'}`} />
+          ))}
+        </span>
+        {lives === 1 ? tr('1 wrong guess left') : tr('{0} wrong guesses left', lives)}
+      </div>
+      {g.status === 'active' && (
+        <p className="text-center text-sm">
+          {!g.guessed
+            ? me !== 0 ? tr('Which letters are in the word? Tap one.') : tr('Waiting for the first letter…')
+            : correct(lastLetter)
+              ? tr('Yes, there is {0}! {1} to go.', lastLetter, missing)
+              : tr('No {0} in the word.', lastLetter)}
+        </p>
+      )}
       {me !== 0 && g.status === 'active' && (
         <div className="grid grid-cols-7 gap-1">
           {KEYS.map((l) => {
@@ -203,7 +230,8 @@ function WordGuess({ g, canMove, me, onMove }: BoardProps) {
       )}
       {me === 0 && g.status === 'active' && (
         <p className="text-center text-xs text-zinc-500">
-          Your word: <b className="font-mono tracking-wider">{g.word ?? '(hidden)'}</b>. Guessed so far: {g.guessed || 'nothing yet'}
+          {tr('Your word:')} <b className="font-mono tracking-wider">{g.word ?? '…'}</b><br />
+          {tr('Letters tried: {0}', [...g.guessed].join(' ') || tr('none yet'))}
         </p>
       )}
     </div>

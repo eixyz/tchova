@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { Gamepad2, MessageSquarePlus, Search, Settings } from 'lucide-react';
+import { Gamepad2, MessageSquarePlus, Plus, Search, Settings } from 'lucide-react';
 import { useMe } from '../auth/AuthProvider';
 import { useChat } from '../chat/ChatProvider';
 import { APP_NAME } from '../lib/config';
@@ -9,33 +9,37 @@ import type { Conversation } from '../lib/types';
 import { Avatar } from './Avatar';
 import { NewChatDialog } from './NewChatDialog';
 import { Logo } from './Logo';
+import { StatusBar } from './StatusBar';
+import { tr } from '../lib/i18n';
 
 export function Sidebar() {
   const { id: me, profile } = useMe();
   const { conversations, loading, online } = useChat();
   const { conversationId } = useParams();
   const [filter, setFilter] = useState('');
-  const [newChat, setNewChat] = useState(false);
+  const [newChat, setNewChat] = useState<null | 'direct' | 'group'>(null);
+  const [show, setShow] = useState<'all' | 'unread' | 'groups'>('all');
 
   const visible = useMemo(() => {
     const q = filter.trim().toLowerCase();
     return conversations
       // A DM someone opened but never wrote in only shows for the person who opened it.
       .filter((c) => c.is_group || c.lastMessage || c.created_by === me)
+      .filter((c) => show === 'all' || (show === 'groups' ? c.is_group : c.unread > 0 || c.id === conversationId))
       .filter((c) => !q || conversationName(c, me).toLowerCase().includes(q));
-  }, [conversations, filter, me]);
+  }, [conversations, filter, me, show, conversationId]);
 
   return (
     <aside className="flex h-full flex-col">
       <header className="flex items-center gap-2 px-4 pt-4 pb-2">
         <h1 className="flex flex-1 items-center gap-2 text-xl font-bold tracking-tight"><Logo className="size-7" />{APP_NAME}</h1>
-        <Link to="/games" className="icon-btn" aria-label="Games" title="Games">
+        <Link to="/games" className="icon-btn" aria-label={tr('Games')} title={tr('Games')}>
           <Gamepad2 className="size-5" />
         </Link>
-        <button className="icon-btn" onClick={() => setNewChat(true)} aria-label="New chat" title="New chat">
+        <button className="icon-btn" onClick={() => setNewChat(show === 'groups' ? 'group' : 'direct')} aria-label={tr('New chat')} title={tr('New chat')}>
           <MessageSquarePlus className="size-5" />
         </button>
-        <Link to="/settings" className="rounded-full" aria-label="Settings" title="Settings">
+        <Link to="/settings" className="rounded-full" aria-label={tr('Settings')} title={tr('Settings')}>
           {profile
             ? <Avatar name={profile.display_name} seed={profile.id} path={profile.avatar_path} size="sm" />
             : <Settings className="size-5" />}
@@ -44,7 +48,7 @@ export function Sidebar() {
 
       {profile?.suspended_at && (
         <p role="status" className="mx-4 mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/50 dark:text-red-300">
-          Your account is suspended. You can read your chats, but not send messages or start new ones.
+          {tr('Your account is suspended. You can read your chats, but not send messages or start new ones.')}
         </p>
       )}
 
@@ -53,22 +57,38 @@ export function Sidebar() {
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
           <input
             className="input rounded-full border-transparent bg-zinc-100 pl-9 dark:border-transparent dark:bg-zinc-900"
-            placeholder="Search chats"
+            placeholder={tr('Search chats')}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
         </div>
       </div>
 
-      <nav className="scroll-thin flex-1 overflow-y-auto px-2 pb-4" aria-label="Conversations">
+      {!filter && <StatusBar />}
+
+      <div className="flex items-center gap-1.5 px-4 pb-2" role="tablist" aria-label={tr('Show')}>
+        {([['all', tr('All')], ['unread', tr('Unread')], ['groups', tr('Groups')]] as const).map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={show === k} onClick={() => setShow(k)}
+            className={`rounded-full px-3 py-1 text-xs font-medium ${show === k ? 'bg-brand-700 text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'}`}>
+            {label}
+          </button>
+        ))}
+        {show === 'groups' && (
+          <button onClick={() => setNewChat('group')} className="ml-auto inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-brand-700 hover:underline dark:text-brand-400">
+            <Plus className="size-3.5" />{tr('New group')}
+          </button>
+        )}
+      </div>
+
+      <nav className="scroll-thin flex-1 overflow-y-auto px-2 pb-4" aria-label={tr('Conversations')}>
         {loading ? (
           <ListSkeleton />
         ) : visible.length === 0 ? (
           <div className="px-6 py-12 text-center text-sm text-zinc-500">
-            {filter ? 'No chats match your search.' : (
+            {filter ? tr('No chats match your search.') : show === 'unread' ? tr('You have read everything.') : (
               <>
-                <p className="mb-3">No conversations yet.</p>
-                <button className="btn-primary" onClick={() => setNewChat(true)}>Start a chat</button>
+                <p className="mb-3">{show === 'groups' ? tr('You are not in any group yet.') : tr('No conversations yet.')}</p>
+                <button className="btn-primary" onClick={() => setNewChat(show === 'groups' ? 'group' : 'direct')}>{show === 'groups' ? tr('New group') : tr('Start a chat')}</button>
               </>
             )}
           </div>
@@ -83,7 +103,7 @@ export function Sidebar() {
         )}
       </nav>
 
-      {newChat && <NewChatDialog onClose={() => setNewChat(false)} />}
+      {newChat && <NewChatDialog initialMode={newChat} onClose={() => setNewChat(null)} />}
     </aside>
   );
 }
@@ -94,9 +114,9 @@ function ConversationRow({ c, me, active, online }: { c: Conversation; me: strin
   const last = c.lastMessage;
   const senderPrefix = last && !last.deleted_at
     ? last.sender_id === me
-      ? 'You: '
+      ? tr('You: ')
       : c.is_group
-        ? `${c.members.find((m) => m.user_id === last.sender_id)?.profile?.display_name.split(' ')[0] ?? 'Someone'}: `
+        ? `${c.members.find((m) => m.user_id === last.sender_id)?.profile?.display_name.split(' ')[0] ?? tr('Someone')}: `
         : ''
     : '';
 
@@ -126,7 +146,7 @@ function ConversationRow({ c, me, active, online }: { c: Conversation; me: strin
         </span>
         <span className="flex items-center gap-2">
           <span className={`flex-1 truncate text-sm ${c.unread ? 'text-zinc-800 dark:text-zinc-200' : 'text-zinc-500'} ${last?.deleted_at ? 'italic' : ''}`}>
-            {last ? senderPrefix + messagePreview(last) : c.is_group ? `${c.members.length} members` : 'Say hello 👋'}
+            {last ? senderPrefix + messagePreview(last) : c.is_group ? tr('{0} members', c.members.length) : tr('Say hello 👋')}
           </span>
           {c.unread > 0 && (
             <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-700 px-1.5 text-xs font-semibold text-white">

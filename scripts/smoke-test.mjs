@@ -4,10 +4,12 @@
 //   npm run test:smoke
 import { createClient } from '@supabase/supabase-js';
 
-process.loadEnvFile(new URL('../.env.local', import.meta.url));
-const URL_ = process.env.VITE_SUPABASE_URL;
-const PUBLIC_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
+// TEST_* points it at another local stack than the one in .env.local.
+if (!process.env.TEST_URL) process.loadEnvFile(new URL('../.env.local', import.meta.url));
+const URL_ = process.env.TEST_URL ?? process.env.VITE_SUPABASE_URL;
+const PUBLIC_KEY = process.env.TEST_PUBLISHABLE ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const SECRET_KEY = process.env.TEST_SECRET ?? process.env.SUPABASE_SECRET_KEY;
+if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(URL_ ?? '')) throw new Error('Only for a local stack');
 
 const admin = createClient(URL_, SECRET_KEY, { auth: { persistSession: false } });
 const run = Math.random().toString(36).slice(2, 7);

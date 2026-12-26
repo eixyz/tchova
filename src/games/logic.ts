@@ -2,13 +2,16 @@
 // (supabase/migrations/20261226130000_games.sql); this copy draws the boards,
 // and runs the games against the computer, which never touch the server.
 
-export type GameKind = 'tictactoe' | 'connect4' | 'dots' | 'word';
+import { rack, type PoolState } from './pool';
+
+export type GameKind = 'tictactoe' | 'connect4' | 'dots' | 'word' | 'pool';
 
 export const GAMES: { kind: GameKind; title: string; emoji: string; players: string; blurb: string }[] = [
   { kind: 'tictactoe', title: 'Tic-tac-toe', emoji: '❌', players: '2 players', blurb: 'Three in a row wins.' },
+  { kind: 'pool', title: 'Billiards', emoji: '🎱', players: '2 players', blurb: 'Pot your balls, then the 8.' },
   { kind: 'connect4', title: 'Four in a row', emoji: '🟡', players: '2 players', blurb: 'Drop discs, connect four.' },
   { kind: 'dots', title: 'Dots and boxes', emoji: '🔲', players: '2–4 players', blurb: 'Close a box, play again.' },
-  { kind: 'word', title: 'Word guess', emoji: '🔤', players: '2+ players', blurb: 'Guess the word, letter by letter.' },
+  { kind: 'word', title: 'Word guess', emoji: '🔤', players: '2+ players', blurb: 'Hide a word, friends find the letters.' },
 ];
 
 export const gameTitle = (k: string) => GAMES.find((g) => g.kind === k)?.title ?? 'Game';
@@ -31,6 +34,8 @@ export type GameState = {
   misses: number;
   max_misses: number;
   last_move: number | null;
+  hint?: string | null;
+  pool?: PoolState | null;
 };
 
 // ------------------------------------------------------------------ tic-tac-toe
@@ -244,14 +249,27 @@ export const validWord = (w: string) => /^[A-Z]+( [A-Z]+)*$/.test(w) && w.replac
 export const maskWord = (w: string, guessed: string) =>
   [...w].map((ch) => (ch === ' ' ? ' ' : guessed.includes(ch) ? ch : '_')).join('');
 
-/** Words the computer picks from (Portuguese and English, no accents needed). */
-export const COMPUTER_WORDS = [
-  'MAPUTO', 'BEIRA', 'NAMPULA', 'CHIMOIO', 'TETE', 'QUELIMANE', 'INHAMBANE', 'PEMBA', 'LICHINGA', 'XAI XAI',
-  'MATAPA', 'CAJU', 'MANGA', 'COCO', 'MANDIOCA', 'PIRI PIRI', 'MATEMATICA', 'FUTEBOL', 'CAPULANA', 'MARRABENTA',
-  'OCEANO', 'PRAIA', 'BICICLETA', 'TELEFONE', 'ESCOLA', 'AMIGO', 'FAMILIA', 'GUITARRA', 'ELEFANTE', 'GIRAFA',
-  'LEAO', 'CROCODILO', 'HIPOPOTAMO', 'BANANA', 'ABACAXI', 'PAPAIA', 'CHUVA', 'SOL', 'ESTRELA', 'LUA',
-  'COMPUTER', 'ELEPHANT', 'FOOTBALL', 'SUNSHINE', 'MOUNTAIN', 'RIVER', 'GARDEN', 'KITCHEN', 'PENCIL', 'ROCKET',
-];
+/** Words the computer picks from, with the hint it gives (no accents needed). */
+export const COMPUTER_WORDS: Record<'en' | 'pt', [hint: string, words: string[]][]> = {
+  pt: [
+    ['Cidade de Moçambique', ['MAPUTO', 'BEIRA', 'NAMPULA', 'CHIMOIO', 'TETE', 'QUELIMANE', 'INHAMBANE', 'PEMBA', 'LICHINGA', 'XAI XAI', 'NACALA']],
+    ['Comida', ['MATAPA', 'CAJU', 'MANGA', 'COCO', 'MANDIOCA', 'PIRI PIRI', 'BANANA', 'ABACAXI', 'PAPAIA', 'AMENDOIM', 'CAMARAO', 'XIMA']],
+    ['Animal', ['ELEFANTE', 'GIRAFA', 'LEAO', 'CROCODILO', 'HIPOPOTAMO', 'MACACO', 'TARTARUGA', 'GALINHA', 'CABRITO', 'FLAMINGO']],
+    ['Escola', ['MATEMATICA', 'PROFESSOR', 'CADERNO', 'LAPIS', 'BIBLIOTECA', 'GEOGRAFIA', 'EXAME', 'HISTORIA']],
+    ['Música e festa', ['MARRABENTA', 'GUITARRA', 'TIMBILA', 'DANCA', 'CAPULANA', 'CASAMENTO', 'ANIVERSARIO']],
+    ['Natureza', ['OCEANO', 'PRAIA', 'CHUVA', 'ESTRELA', 'MONTANHA', 'FLORESTA', 'EMBONDEIRO', 'TROVOADA']],
+    ['Desporto', ['FUTEBOL', 'BASQUETEBOL', 'NATACAO', 'ATLETISMO', 'BICICLETA', 'BALIZA']],
+  ],
+  en: [
+    ['Animal', ['ELEPHANT', 'GIRAFFE', 'CROCODILE', 'MONKEY', 'TURTLE', 'CHICKEN', 'FLAMINGO', 'DOLPHIN', 'LEOPARD']],
+    ['Food', ['BANANA', 'PINEAPPLE', 'COCONUT', 'CASHEW', 'PANCAKE', 'CHOCOLATE', 'SANDWICH', 'PEANUT']],
+    ['School', ['TEACHER', 'NOTEBOOK', 'LIBRARY', 'GEOGRAPHY', 'PENCIL', 'HISTORY', 'HOMEWORK']],
+    ['Nature', ['MOUNTAIN', 'RIVER', 'SUNSHINE', 'THUNDER', 'FOREST', 'ISLAND', 'RAINBOW']],
+    ['Around the house', ['KITCHEN', 'GARDEN', 'WINDOW', 'BLANKET', 'MIRROR', 'BATHROOM']],
+    ['Sport', ['FOOTBALL', 'BASKETBALL', 'SWIMMING', 'BICYCLE', 'MARATHON', 'GOALKEEPER']],
+    ['Country', ['MOZAMBIQUE', 'PORTUGAL', 'BRAZIL', 'ANGOLA', 'GERMANY', 'SOUTH AFRICA', 'JAPAN']],
+  ],
+};
 
 // ------------------------------------------------------------------ shared
 
@@ -261,7 +279,7 @@ export function pick<T>(xs: T[]): T {
   return xs[Math.floor(Math.random() * xs.length)];
 }
 
-export function newLocalGame(kind: GameKind, players: string[], opts: { size?: number; word?: string } = {}): GameState {
+export function newLocalGame(kind: GameKind, players: string[], opts: { size?: number; word?: string; hint?: string } = {}): GameState {
   const n = opts.size ?? 3;
   const word = opts.word ? cleanWord(opts.word) : null;
   return {
@@ -272,6 +290,7 @@ export function newLocalGame(kind: GameKind, players: string[], opts: { size?: n
     size: kind === 'dots' ? n : null,
     word_mask: word ? maskWord(word, '') : null,
     word, guessed: '', misses: 0, max_misses: 6, last_move: null,
+    hint: opts.hint ?? null, pool: kind === 'pool' ? rack() : null,
   };
 }
 
@@ -280,7 +299,7 @@ export function newLocalGame(kind: GameKind, players: string[], opts: { size?: n
  * state, or null if the move is not allowed.
  */
 export function applyLocal(g0: GameState, move: number | string, by: number): GameState | null {
-  if (g0.status !== 'active') return null;
+  if (g0.status !== 'active' || g0.kind === 'pool') return null; // billiards: applyShot
   const g: GameState = { ...g0, board: [...g0.board], boxes: [...g0.boxes], scores: [...g0.scores] };
   const finish = (winners: number[], tie = false) => {
     g.status = 'finished';
