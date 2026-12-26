@@ -5,9 +5,9 @@ Everything to copy into Play Console. Images in this folder:
 (1080 × 2124, in display order). The screenshots use made-up people and chats from a
 local test database, not real users.
 
-App bundle: `android/app/build/outputs/bundle/release/app-release.aab`
-(versionCode 1, versionName 1.0, signed with the upload key in `~/tchova-keys`,
-push notifications included). Package name: `com.eloviada.tchova`.
+App bundle: `~/Downloads/tchova-1.6-release.aab` (versionCode 7, versionName 1.6,
+signed with the upload key in `~/tchova-keys`, push notifications included).
+Package name: `com.eloviada.tchova`.
 
 Safety features for Play's user-generated content policy: people can **block** anyone
 (profile → Block) and **report** a message (tap it → flag) or a person (profile →
@@ -46,22 +46,27 @@ Tchova is a small, private chat app for you and your friends. Friends join with 
 • Real-time messages with the people you invite
 • Groups for your family, your team or Saturday football
 • Reply to a message, edit or delete what you sent
+• React to messages with an emoji 👍❤️😂
+• Emoji panel with search
 • See when friends are typing, online, or last seen
 • Read ticks show when your message has been read
 
 📷 PHOTOS AND FILES
 • Send photos, documents and other files up to 10 MB
-• Photos open right in the chat
+• Photos are made smaller before sending, to save your data
+• Photos open full screen and stay on your phone
+• Files are kept on our server for 30 days, then deleted
 
 🎮 GAMES IN YOUR CHATS
 • Tic-tac-toe, Four in a row, Dots and boxes and Word guess
 • Play right inside a chat, one move at a time, even hours apart
+• Play one game or a best-of-3 or best-of-5 match
+• Every chat has a scoreboard and a list of past games
 • Get a notification when it's your turn
-• Every chat has a scoreboard: see who has the most points
 • Practise against the computer on easy, medium or hard
 
 🔔 NOTIFICATIONS
-• Get notified about new messages, even when the app is closed
+• Get notified about new messages and reactions, even when the app is closed
 • Turn notifications off at any time in Settings
 
 ✉️ FRIENDS ONLY
@@ -92,34 +97,41 @@ Portuguese too (Play Console → Store listing → Manage translations).
 **App name** (max 30): `Tchova – Conversa com amigos`
 
 **Short description** (max 80):
-`Conversa privada só por convite, com amigos. Grupos, fotos e jogos juntos.`
+`Conversa privada com amigos. Grupos, fotos e jogos para jogar juntos.`
 
 **Full description**:
 
 ```
-O Tchova é uma pequena app de conversa privada para ti e os teus amigos. Só entra quem recebe um convite de alguém que já lá está, por isso as conversas ficam entre pessoas que conheces.
+O Tchova é uma pequena app de conversa privada para ti e os teus amigos. Os amigos entram com o teu link pessoal de convite; quem não tiver link espera que um administrador aprove a conta, por isso as conversas ficam entre pessoas que conheces.
 
 💬 CONVERSAS E GRUPOS
 • Mensagens em tempo real com as pessoas que convidas
 • Grupos para a família, a equipa ou o futebol de sábado
 • Responde a uma mensagem, edita ou apaga o que enviaste
+• Reage às mensagens com um emoji 👍❤️😂
+• Painel de emojis com pesquisa
 • Vê quando os amigos estão a escrever, online ou a última vez que estiveram
 
 📷 FOTOS E FICHEIROS
 • Envia fotos, documentos e outros ficheiros até 10 MB
-
-🔔 NOTIFICAÇÕES
-• Recebe notificações de novas mensagens, mesmo com a app fechada
+• As fotos ficam mais leves antes de enviar, para poupar dados
+• As fotos abrem em ecrã inteiro e ficam guardadas no telemóvel
+• Os ficheiros ficam no nosso servidor 30 dias e depois são apagados
 
 🎮 JOGOS NAS CONVERSAS
 • Jogo do galo, Quatro em linha, Pontos e quadrados e Adivinha a palavra
 • Joga dentro da conversa, uma jogada de cada vez
-• Cada conversa tem uma tabela de pontos: vê quem está a ganhar
+• Um jogo só ou uma partida à melhor de 3 ou de 5
+• Cada conversa tem uma tabela de pontos e a lista dos jogos anteriores
 • Treina contra o computador
 
-✉️ SÓ POR CONVITE
-• Cria códigos e links de convite para os teus amigos
-• Cada código serve até 5 pessoas durante 30 dias
+🔔 NOTIFICAÇÕES
+• Recebe notificações de novas mensagens e reações, mesmo com a app fechada
+
+✉️ SÓ AMIGOS
+• Partilha o teu link pessoal: quem o abre entra logo
+• Sem link? Cria a conta na mesma e um administrador aprova
+• Desliga o teu link ou cria um novo quando quiseres
 
 🛡️ PRIVADO
 • Sem publicidade, sem rastreamento e sem venda de dados
@@ -136,9 +148,9 @@ A app está em inglês. Feito pela Eloviada em Moçambique. Para maiores de 16 a
 Tchova needs an account, and new accounts need an invite or an admin's approval, so reviewers need a ready account:
 
 - Choose **"All or some functionality is restricted"**.
-- In Tchova (Settings → Invite friends) create an invite code, sign up on
-  https://tchova.eloviada.com/login with a second email address you control, and
-  confirm the email.
+- In Tchova open Settings → Invite friends, copy your personal link, open it in a
+  private browser window and sign up with a second email address you control, then
+  confirm the email. (The link lets it in straight away, no approval needed.)
 - Enter in Play Console: username = that email, password = its password, note:
   *"Sign in with email and password on the first screen. The account already has a
   chat with the developer so you can test messaging."* (Send it one message from your
@@ -159,10 +171,10 @@ Tchova needs an account, and new accounts need an invite or an admin's approval,
 | Personal info → Name | Yes | No | App functionality, Account management |
 | Personal info → Email address | Yes | No | Account management |
 | Personal info → User IDs (username) | Yes | No | App functionality, Account management |
-| Photos and videos → Photos (profile photo, photos sent in chats) | Yes | Yes | App functionality |
+| Photos and videos → Photos (profile photo, photos sent in chats; chat files are deleted from the server after 30 days) | Yes | Yes | App functionality |
 | Files and docs (files sent in chats) | Yes | Yes | App functionality |
 | Messages → Other in-app messages | Yes | No | App functionality |
-| App activity → Other actions (online status, last seen, read receipts, game moves and scores) | Yes | No | App functionality |
+| App activity → Other actions (online status, last seen, read receipts, reactions, game moves and scores) | Yes | No | App functionality |
 | App activity → Other user-generated content (reports you send, people you block) | Yes | Yes | App functionality (safety) |
 | Device or other IDs (push token) | Yes | Yes | App functionality (notifications) |
 
