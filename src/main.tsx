@@ -3,7 +3,9 @@ import { App } from './App';
 import './index.css';
 import { registerServiceWorker } from './lib/push';
 import { listenForInstallPrompt } from './lib/install';
+import { applyTextSize } from './lib/textSize';
 
+applyTextSize();
 listenForInstallPrompt();
 registerServiceWorker();
 

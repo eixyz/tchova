@@ -89,6 +89,18 @@ export async function syncPush() {
   }
 }
 
+/** After signing out the other devices: they must not get notifications either. */
+export async function forgetOtherDevices() {
+  const token = localStorage.getItem('tchova.pushToken');
+  const endpoint = pushSupported() ? (await subscription(false).catch(() => null))?.endpoint : undefined;
+  const results = await Promise.all([
+    supabase.from('native_push_tokens').delete().neq('token', isNative && token ? token : ''),
+    supabase.from('push_subscriptions').delete().neq('endpoint', endpoint ?? ''),
+  ]);
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw failed.error;
+}
+
 /** Call before signing out, so the next person on this device does not get your notifications. */
 export async function forgetThisDevice() {
   if (isNative) return unregisterNativePush().catch((e) => console.error('push forget', e));

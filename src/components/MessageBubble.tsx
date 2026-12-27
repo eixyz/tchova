@@ -105,7 +105,7 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
               ? 'text-4xl leading-tight'
               : game
               ? `rounded-2xl bg-white p-2.5 shadow-sm ring-1 ring-black/5 dark:bg-zinc-900 dark:ring-white/10 ${mine ? 'rounded-br-md' : 'rounded-bl-md'}`
-              : `rounded-2xl px-3 py-1.5 text-[15px] leading-snug shadow-xs ${
+              : `rounded-2xl px-3 py-1.5 text-[length:var(--message-size,15px)] leading-snug shadow-xs ${
                   mine
                     ? 'rounded-br-md bg-brand-700 text-white'
                     : 'rounded-bl-md bg-white text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'

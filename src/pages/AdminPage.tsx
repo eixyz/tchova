@@ -169,11 +169,9 @@ function UserPanel({ user, onChanged, onDeleted }: { user: AdminUser; onChanged:
   async function remove() {
     setBusy('delete');
     try {
-      const files = await call('admin_delete_user', { target: user.id }) as { avatar: string | null; attachments: string[] };
-      for (let i = 0; i < files.attachments.length; i += 100) {
-        await supabase.storage.from('attachments').remove(files.attachments.slice(i, i + 100));
-      }
-      if (files.avatar) await supabase.storage.from('avatars').remove([files.avatar]);
+      // The database lists their files for deletion in the same step and hides
+      // them at once; the server removes them within the hour.
+      await call('admin_delete_user', { target: user.id });
       toast(tr('Account deleted'), 'success');
       onDeleted();
     } catch (e) {

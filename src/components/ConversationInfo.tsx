@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Crown, LogOut, MessageCircle, Pencil, UserMinus, UserPlus } from 'lucide-react';
+import { BellOff, Crown, LogOut, MessageCircle, Pencil, UserMinus, UserPlus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { errorMessage } from '../lib/errors';
 import { lastSeen, otherMember } from '../lib/format';
@@ -9,6 +9,7 @@ import { useMe } from '../auth/AuthProvider';
 import { useChat } from '../chat/ChatProvider';
 import { Avatar } from './Avatar';
 import { ConfirmModal, Modal } from './Modal';
+import { Switch } from './Switch';
 import { UserPicker } from './UserPicker';
 import { useToast } from './Toast';
 import { SafetyButtons } from './SafetyDialogs';
@@ -21,6 +22,22 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h4 className="mb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase">{title}</h4>
       {children}
     </section>
+  );
+}
+
+function MuteSwitch({ conv }: { conv: Conversation }) {
+  const { muted, setMuted } = useChat();
+  const toast = useToast();
+  const on = muted.has(conv.id);
+  return (
+    <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-xl bg-zinc-50 px-3 py-3 dark:bg-zinc-800/50">
+      <BellOff className="size-5 text-zinc-500" />
+      <span className="flex-1 text-sm">
+        {tr('Mute this chat')}
+        <span className="block text-xs text-zinc-500">{tr('No notifications from it, on any of your devices.')}</span>
+      </span>
+      <Switch checked={on} label={tr('Mute this chat')} onChange={async () => { const e = await setMuted(conv.id, !on); if (e) toast(e); }} />
+    </label>
   );
 }
 
@@ -43,7 +60,6 @@ function DirectInfo({ conv, onClose }: { conv: Conversation; onClose: () => void
           <Avatar name={p.display_name} seed={p.id} path={p.avatar_path} size="xl" />
           <h3 className="mt-4 text-xl font-semibold">{p.display_name}</h3>
           <p className="text-sm text-zinc-500">@{p.username}</p>
-        {p.bio && <p className="mt-2 max-w-xs text-sm whitespace-pre-wrap">{p.bio}</p>}
           {p.bio && <p className="mt-3 max-w-xs text-sm whitespace-pre-wrap">{p.bio}</p>}
           <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
             {online.has(p.id) ? <span className="text-brand-600 dark:text-brand-400">{tr('Online')}</span> : lastSeen(p)}
@@ -53,6 +69,7 @@ function DirectInfo({ conv, onClose }: { conv: Conversation; onClose: () => void
       ) : (
         <p className="py-6 text-center text-sm text-zinc-500">{tr('This account was deleted.')}</p>
       )}
+      <MuteSwitch conv={conv} />
       <Section title={tr('Game scores')}><Scoreboard conv={conv} /></Section>
       {common.length > 0 && (
         <Section title={tr('Groups in common')}>
@@ -216,6 +233,7 @@ function GroupInfo({ conv, onClose }: { conv: Conversation; onClose: () => void 
           })}
         </ul>
 
+        <MuteSwitch conv={conv} />
         <Section title={tr('Game scores')}><Scoreboard conv={conv} /></Section>
 
         <button

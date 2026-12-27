@@ -5,7 +5,7 @@ Everything to copy into Play Console. Images in this folder:
 (1080 × 2124, in display order). The screenshots use made-up people and chats from a
 local test database, not real users.
 
-App bundle: `~/Downloads/tchova-1.7-release.aab` (versionCode 8, versionName 1.7,
+App bundle: `~/Downloads/tchova-1.8-release.aab` (versionCode 9, versionName 1.8,
 signed with the upload key in `~/tchova-keys`, push notifications included).
 Package name: `com.eloviada.tchova`.
 
@@ -72,7 +72,7 @@ Tchova is a small, private chat app for you and your friends. Friends join with 
 
 🔔 NOTIFICATIONS
 • Get notified about new messages and reactions, even when the app is closed
-• Turn notifications off at any time in Settings
+• Choose what you hear about, mute a chat, or hide the text on the lock screen
 
 ✉️ FRIENDS ONLY
 • Share your personal invite link: friends who open it join straight away
@@ -82,7 +82,7 @@ Tchova is a small, private chat app for you and your friends. Friends join with 
 
 🌙 YOUR WAY
 • In English and Portuguese
-• Light and dark mode
+• Light and dark mode, and larger message text
 • Profile with your name, @username, photo and a line about you
 • Hide when you are online
 

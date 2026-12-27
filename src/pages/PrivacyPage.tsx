@@ -85,8 +85,8 @@ export function PrivacyPage() {
           <p>
             We keep your data while you have an account. Files and photos sent in chats stay on our server
             for 30 days and are then deleted automatically; the app keeps a copy on your device (photos are
-            made smaller before sending). A deleted message loses its text and file straight
-            away. You can delete your account at any time in Settings → Account → Delete account: your
+            made smaller before sending). A deleted message loses its text straight away; its file is hidden at once and deleted within
+            about an hour. You can delete your account at any time in Settings → Account → Delete account: your
             profile, photo, invites, blocks, game scores, notification addresses and the files you sent are removed, and your
             messages show as “This message was deleted”.
           </p>

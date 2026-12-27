@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { Gamepad2, MessageSquarePlus, Plus, Search, Settings } from 'lucide-react';
+import { BellOff, Gamepad2, MessageSquarePlus, Plus, Search, Settings } from 'lucide-react';
 import { useMe } from '../auth/AuthProvider';
 import { useChat } from '../chat/ChatProvider';
 import { APP_NAME } from '../lib/config';
@@ -14,7 +14,7 @@ import { tr } from '../lib/i18n';
 
 export function Sidebar() {
   const { id: me, profile } = useMe();
-  const { conversations, loading, online } = useChat();
+  const { conversations, loading, online, muted } = useChat();
   const { conversationId } = useParams();
   const [filter, setFilter] = useState('');
   const [newChat, setNewChat] = useState<null | 'direct' | 'group'>(null);
@@ -96,7 +96,7 @@ export function Sidebar() {
           <ul className="space-y-0.5">
             {visible.map((c) => (
               <li key={c.id}>
-                <ConversationRow c={c} me={me} active={c.id === conversationId} online={online} />
+                <ConversationRow c={c} me={me} active={c.id === conversationId} online={online} muted={muted.has(c.id)} />
               </li>
             ))}
           </ul>
@@ -108,7 +108,7 @@ export function Sidebar() {
   );
 }
 
-function ConversationRow({ c, me, active, online }: { c: Conversation; me: string; active: boolean; online: Set<string> }) {
+function ConversationRow({ c, me, active, online, muted }: { c: Conversation; me: string; active: boolean; online: Set<string>; muted: boolean }) {
   const other = c.is_group ? null : otherMember(c, me);
   const name = conversationName(c, me);
   const last = c.lastMessage;
@@ -148,6 +148,7 @@ function ConversationRow({ c, me, active, online }: { c: Conversation; me: strin
           <span className={`flex-1 truncate text-sm ${c.unread ? 'text-zinc-800 dark:text-zinc-200' : 'text-zinc-500'} ${last?.deleted_at ? 'italic' : ''}`}>
             {last ? senderPrefix + messagePreview(last) : c.is_group ? tr('{0} members', c.members.length) : tr('Say hello 👋')}
           </span>
+          {muted && <BellOff className="size-3.5 shrink-0 text-zinc-400" aria-label={tr('Muted')} />}
           {c.unread > 0 && (
             <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-700 px-1.5 text-xs font-semibold text-white">
               {c.unread > 99 ? '99+' : c.unread}

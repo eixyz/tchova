@@ -11,13 +11,18 @@ import type { Conversation, Game, Member, Message } from '../lib/types';
 import { putGame, refreshGames } from '../games/store';
 import { keepRecentMedia } from '../lib/storage';
 import { clearStatuses, loadStatuses, scheduleStatuses } from './status';
-import { useLang } from '../lib/i18n';
+import { tr, useLang } from '../lib/i18n';
+import { errorMessage } from '../lib/errors';
 import { setReactions, type Reaction } from './reactions';
 
 export type MessageEvent =
   | { type: 'new' | 'updated'; message: Message }
   /** The live connection dropped and came back: refetch what may have been missed. */
   | { type: 'resync' };
+
+/** What this account gets notified about, on all its devices. */
+export type NotificationPrefs = { messages: boolean; reactions: boolean; games: boolean; preview: boolean };
+const ALL_ON: NotificationPrefs = { messages: true, reactions: true, games: true, preview: true };
 
 type Listener = (e: MessageEvent) => void;
 
@@ -34,6 +39,11 @@ type ChatContextValue = {
   /** People I have blocked. */
   blocked: Set<string>;
   setBlocked: (userId: string, block: boolean) => Promise<string | null>;
+  /** Chats whose notifications I turned off. */
+  muted: Set<string>;
+  setMuted: (conversationId: string, mute: boolean) => Promise<string | null>;
+  prefs: NotificationPrefs;
+  setPrefs: (change: Partial<NotificationPrefs>) => Promise<string | null>;
 };
 
 const ChatContext = createContext<ChatContextValue | null>(null);
@@ -166,6 +176,45 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     return null;
   }, [me]);
 
+  // ---------------------------------------------------------------- notification choices
+
+  const [muted, setMutedSet] = useState<Set<string>>(new Set());
+  const [prefs, setPrefsState] = useState<NotificationPrefs>(ALL_ON);
+  const quiet = useRef({ muted, prefs });
+  quiet.current = { muted, prefs };
+
+  useEffect(() => {
+    supabase.from('muted_chats').select('conversation_id').then(({ data }) => {
+      if (data) setMutedSet(new Set(data.map((r) => r.conversation_id as string)));
+    });
+    supabase.from('notification_prefs').select('messages, reactions, games, preview').maybeSingle().then(({ data }) => {
+      if (data) setPrefsState(data as NotificationPrefs);
+    });
+  }, [me]);
+
+  /** Both return an error message, or null when it worked. */
+  const setMuted = useCallback(async (conversationId: string, mute: boolean) => {
+    const { error } = mute
+      ? await supabase.from('muted_chats').upsert({ user_id: me, conversation_id: conversationId }, { ignoreDuplicates: true })
+      : await supabase.from('muted_chats').delete().eq('conversation_id', conversationId);
+    if (error) return errorMessage(error);
+    setMutedSet((prev) => {
+      const next = new Set(prev);
+      if (mute) next.add(conversationId); else next.delete(conversationId);
+      return next;
+    });
+    return null;
+  }, [me]);
+
+  const setPrefs = useCallback(async (change: Partial<NotificationPrefs>) => {
+    const before = quiet.current.prefs;
+    const next = { ...before, ...change };
+    setPrefsState(next);
+    const { error } = await supabase.from('notification_prefs').upsert({ user_id: me, ...next });
+    if (error) setPrefsState(before);
+    return error ? errorMessage(error) : null;
+  }, [me]);
+
   // ---------------------------------------------------------------- read state
 
   const markRead = useCallback((conversationId: string) => {
@@ -198,11 +247,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     if (localStorage.getItem('notify') !== 'on') return;
     if (pushWanted()) return; // the service worker shows it instead
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const { muted, prefs } = quiet.current;
+    if (muted.has(m.conversation_id) || !(m.game_id ? prefs.games : prefs.messages)) return;
     const c = conversationsRef.current.find((x) => x.id === m.conversation_id);
     if (!c) return;
     const sender = displayName(c.members.find((x) => x.user_id === m.sender_id)?.profile);
     const title = c.is_group ? `${sender} · ${conversationName(c, me)}` : sender;
-    const n = new Notification(title, { body: messagePreview(m), tag: m.conversation_id, icon: '/favicon.svg' });
+    const n = new Notification(title, { body: prefs.preview || m.game_id ? messagePreview(m) : tr('New message'), tag: m.conversation_id, icon: '/favicon.svg' });
     n.onclick = () => {
       window.focus();
       navigateRef.current(`/c/${m.conversation_id}`);
@@ -334,7 +385,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ChatContextValue>(() => ({
     conversations, loading, online, totalUnread, setActiveId, refresh, subscribe, markRead, blocked, setBlocked,
-  }), [conversations, loading, online, totalUnread, setActiveId, refresh, subscribe, markRead, blocked, setBlocked]);
+    muted, setMuted, prefs, setPrefs,
+  }), [conversations, loading, online, totalUnread, setActiveId, refresh, subscribe, markRead, blocked, setBlocked, muted, setMuted, prefs, setPrefs]);
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 }

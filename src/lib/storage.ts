@@ -112,6 +112,22 @@ async function cachedMedia(path: string): Promise<Blob | null> {
   } catch { return null; }
 }
 
+/** How many files are kept on this device, and their size in bytes. */
+export async function savedMedia(): Promise<{ files: number; bytes: number }> {
+  if (!hasCache) return { files: 0, bytes: 0 };
+  const c = await caches.open(MEDIA_CACHE);
+  let files = 0, bytes = 0;
+  for (const key of await c.keys()) {
+    const r = await c.match(key);
+    if (r) { files++; bytes += (await r.blob()).size; }
+  }
+  return { files, bytes };
+}
+
+export async function clearSavedMedia() {
+  if (hasCache) await caches.delete(MEDIA_CACHE);
+}
+
 export const isPastServerKeep = (createdAt: string) =>
   Date.now() - new Date(createdAt).getTime() > SERVER_KEEP_DAYS * 86400_000;
 

@@ -6,31 +6,17 @@ import { forgetThisDevice } from '../lib/push';
 import { useToast } from './Toast';
 import { tr } from '../lib/i18n';
 
-async function deleteAccount(me: string, avatarPath: string | null) {
-  // Files first: storage objects cannot be removed from SQL.
-  const { data: sent, error } = await supabase
-    .from('messages')
-    .select('attachment_path')
-    .eq('sender_id', me)
-    .not('attachment_path', 'is', null);
+async function deleteAccount() {
+  // The database also lists every file this account sent for deletion, in the
+  // same step, and hides them at once. The server removes them within the hour.
+  const { error } = await supabase.rpc('delete_my_account');
   if (error) throw error;
-  const paths = sent.map((m) => m.attachment_path as string);
-  for (let i = 0; i < paths.length; i += 100) {
-    await supabase.storage.from('attachments').remove(paths.slice(i, i + 100));
-  }
-  const { data: avatars } = await supabase.storage.from('avatars').list(me, { limit: 1000 });
-  const avatarFiles = (avatars ?? []).map((f) => `${me}/${f.name}`);
-  if (avatarPath && !avatarFiles.includes(avatarPath)) avatarFiles.push(avatarPath);
-  if (avatarFiles.length) await supabase.storage.from('avatars').remove(avatarFiles);
-
   await forgetThisDevice();
-  const { error: rpcError } = await supabase.rpc('delete_my_account');
-  if (rpcError) throw rpcError;
   await supabase.auth.signOut({ scope: 'local' });
 }
 
 /** "Delete account" with an inline confirmation (type DELETE). */
-export function DeleteAccount({ me, avatarPath }: { me: string; avatarPath: string | null }) {
+export function DeleteAccount() {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
@@ -39,7 +25,7 @@ export function DeleteAccount({ me, avatarPath }: { me: string; avatarPath: stri
   async function run() {
     setBusy(true);
     try {
-      await deleteAccount(me, avatarPath);
+      await deleteAccount();
     } catch (e) {
       toast(errorMessage(e));
       setBusy(false);

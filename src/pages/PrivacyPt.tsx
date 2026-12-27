@@ -59,8 +59,8 @@ export function PrivacyPt({ Part, Mail }: { Part: ComponentType<{ title: string;
         <p>
           Guardamos os teus dados enquanto tiveres conta. Os ficheiros e fotos enviados nas conversas ficam no servidor
           30 dias e são depois apagados automaticamente; a app guarda uma cópia no teu dispositivo (as fotos são reduzidas
-          antes do envio). Os estados são apagados pouco depois das 24 horas. Se apagares uma mensagem, o texto e o ficheiro
-          são removidos do servidor. Se apagares a conta, o teu perfil, foto, convites e ficheiros são removidos e as tuas
+          antes do envio). Os estados são apagados pouco depois das 24 horas. Se apagares uma mensagem, o texto é removido logo;
+          o ficheiro fica logo escondido e é apagado em cerca de uma hora. Se apagares a conta, o teu perfil, foto, convites e ficheiros são removidos e as tuas
           mensagens aparecem como “Esta mensagem foi apagada”.
         </p>
       </Part>
